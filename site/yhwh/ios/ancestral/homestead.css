@@ -251,6 +251,8 @@ body:not(.farm-active) #main #family-ideas .pair-idea{padding:10px 12px}
 #family-ideas .actions{margin:9px 0 2px;flex-wrap:wrap}
 body:not(.farm-active) #main img.idea-logo{image-rendering:auto;border-radius:24%}
 
+#modal .back-hint{position:absolute;z-index:9999;top:45px;left:8px;max-width:85%;padding:7px 12px;color:#fff5ce;background:#142438;border:2px solid #efcc82;font:19px/1.1 var(--farm-pixel);pointer-events:none}
+
 /* workshop.css */
 /* All selectors scoped to the editor or installed cards. */
 #ws-dialog,.ws-card{--ws-fg:#1b353a;--ws-bg:#fffefa;--ws-tint:#ecf4ee;--ws-edge:#cedbd4;--ws-accent:#126356;--ws-sub:#4d6465;--ws-r:13px;color:var(--ws-fg);font:15px/1.42 system-ui,sans-serif;overflow-wrap:anywhere;text-align:left;letter-spacing:normal}
@@ -635,6 +637,14 @@ body.farm-active>#header,body.farm-active>#main,body.farm-active>#nav,body.farm-
 #farm-self-return canvas{width:36px;height:24px;image-rendering:pixelated;pointer-events:none}
 #farm-self-return[hidden],.cartridge #farm-self-return{display:none!important}
 #farm-self-return:active{transform:translateY(2px)}
+
+/* The two grids share their real button and hit-box size. Keep the centre keys clear. */
+.farm-deck[data-size=small]{--key:clamp(33px,9vw,42px)}
+.farm-deck[data-size=large]{--key:min(calc((100vw - 84px) / 6),clamp(48px,13vw,60px))}
+@media(max-height:510px) and (orientation:landscape){
+  .farm-deck[data-size=small]{--key:clamp(31px,9vh,38px)}
+  .farm-deck[data-size=large]{--key:clamp(40px,13vh,53px)}
+}
 
 /* farm-home.css */
 #farm-return {
@@ -1183,6 +1193,12 @@ body { background:var(--light) url("art/paper-grain.png") repeat; }
   #modal .gift-actions button{padding:2px 5px;min-height:44px;font-size:18px}
   #modal .phone-gift canvas{width:40px}
 }
+
+.letter-media :is(img,audio){display:block;max-width:100%;margin:8px auto}
+.letter-media img{max-height:34dvh;border:3px solid #fff5cb}
+.letter-tools{display:flex;gap:6px;flex-wrap:wrap}
+.letter-tools button{min-height:42px;flex:1;color:#fff6d0;background:#345e51;border:2px solid #1c392f;font:inherit}
+.letter-tools button[data-recording]{background:#973422}
 
 /* farm-desk.css */
 /* The desktop stays inside a single system dialog. The screen scrolls,
@@ -2154,6 +2170,8 @@ body.farm-active #modal[data-kind=life-grep] .grep-app button.grep-file:active{b
 .zoo-play{display:block;width:100%;max-width:430px;margin:auto;background:transparent;padding:0;border:0}
 .zoo-play:active{transform:translateY(2px)}
 .zoo-play .life-pixel{margin:4px auto}
+.zoo-name{padding:6px 14px;min-height:42px;border:2px solid #195142;border-radius:4px;background:#e2f4ce;color:#19433d;font:21px/1.1 var(--farm-pixel)}
+.zoo-name [lang]{font:17px/1.1 system-ui,sans-serif}
 #modal[data-kind=life-zoo]:has(.zoo-alias) #modal-title{font-style:italic;font-synthesis:style}
 .zoo-alias,.zoo-alias + .zoo-line{text-wrap:balance}
 .zoo-line{font-weight:bold;min-height:2.76em}
@@ -5435,10 +5453,10 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
 #modal[data-kind=farm-cloudflare] .dialog-inner{padding:0}
 #modal[data-kind=farm-cloudflare] .dialog-head{margin:0;padding:6px 10px;gap:8px;align-items:center;background:#183957}
 #modal[data-kind=farm-cloudflare] .dialog-head h2{
-  margin:0;flex:1;color:#ffca71;letter-spacing:.5px;text-shadow:0 2px #132236;
-  font:400 clamp(22px,7.3vw,34px)/1 var(--farm-pixel);white-space:nowrap
+  margin:0;flex:1;min-width:max-content;color:#ffca71;letter-spacing:.5px;text-shadow:0 2px #132236;
+  font:400 clamp(21px,6.5vw,34px)/1 var(--farm-pixel);white-space:nowrap
 }
-.cf-mode{display:flex;align-items:center;gap:5px;font:400 22px var(--farm-pixel);min-height:40px;cursor:pointer}
+.cf-mode{display:flex;align-items:center;gap:5px;font:400 clamp(17px,4.7vw,22px)/1 var(--farm-pixel);min-height:40px;cursor:pointer;text-wrap:balance}
 #modal .cf-mode input{margin:0;width:20px;height:20px;accent-color:#ffae47}
 #cf-reader{
   height:clamp(155px,calc(100dvh - 130px),730px);display:flex;flex-direction:column;
@@ -5628,6 +5646,8 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
   #field-reader .field-nav button{min-width:46px;padding:4px 5px}
   #field-reader{height:calc(100dvh - 110px)}
 }
+#field-reader .field-found{color:var(--accent);font-size:17px;white-space:nowrap}
+#field-reader .field-specimen[data-found]{flex-wrap:wrap}
 
 /* farm-videos.css */
 #modal[data-kind=life-videos]{background:#191923;color:#fff4d8;border-color:#635251;box-shadow:0 0 0 2px #221d25}
@@ -5747,6 +5767,13 @@ body.farm-active #modal :is(.farm-dialogue,.farm-speaker){--voice:var(--farm-pix
 @media(orientation:portrait){
  .video-slot:has(.movie-tall),.mix-live .mix-record .mix-stage:has(.movie-tall){height:min(60dvh,calc(100dvh - 260px))}
 }
+
+.reel .movie-tools :is(button[data-movie=restart],button[data-version=original]){
+  position:absolute;top:50%;transform:translateY(-50%);left:6px;width:auto;min-height:34px;
+  padding:4px 9px;border-radius:5px;font:600 13px/1.1 system-ui;background:#111b;pointer-events:auto
+}
+.reel .movie-tools button[data-version=original]{left:auto;right:6px}
+.reel .movie-tools button[data-movie=restart][hidden]{display:none}
 
 /* farm-creator.css */
 /* The cover becomes the player. Every edition keeps its own poster and download. */
@@ -6854,6 +6881,16 @@ body.farm-active #wt .wt-picker button[data-emoji]:active{background:#ffcf7d}
   gap:5px;padding:7px;width:min(335px,100% - 10px);height:min(330px,100% - 14px)
 }
 #wt .wt-emoji-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));overflow:auto;overscroll-behavior:contain;padding:3px}
+#wt .wt-outbox:empty{display:none}
+#wt .wt-outbox{flex:0 1 auto;max-height:30%;overflow:auto}
+#wt .wt-outbox>div{display:flex;align-items:center;gap:6px;padding-block:4px;border-top:2px dashed #be844b}
+#wt .wt-outbox span{flex:1;min-width:0;overflow-wrap:anywhere}
+#wt .wt-hit{outline:3px solid #16735c;outline-offset:1px}
+#wt .wt-album{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;width:min(58vw,230px)}
+#wt .wt-album .wt-thumb{width:100%;height:auto;aspect-ratio:1}
+#wt .wt-album .wt-thumb img{width:100%;height:100%;object-fit:cover}
+#wt #wt-mute{min-height:44px;max-width:100%;flex:1 1 42%;background:#fff9df;color:#422b29;border:2px solid #623b29}
+#wt .wt-newer{display:block;margin:8px auto}
 
 /* farm-link-preview.css */
 #wt .wt-body a{color:#125948;text-decoration:underline;text-underline-offset:2px}
@@ -7897,6 +7934,12 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps.pocket-pins butto
 
 #modal .dialog-head:has(.close[hidden]) .game-return{display:none}
 
+#modal .pocket-dock [data-folder]{overflow:hidden;text-overflow:ellipsis}
+#modal .pocket-dock :is(.pin-target,[data-folder][aria-expanded=true]){outline:2px solid #ffda7a;background:#fff2}
+#modal .pocket-folder-edit{display:flex;grid-column:1/-1;background:#162639;align-items:center;padding:5px;gap:8px}
+#modal .pocket-folder-edit input{flex:1;min-width:0;height:38px;font:20px var(--farm-pixel)}
+#modal .pocket-folder-edit button{min-width:72px;height:38px}
+
 /* farm-flights.css */
 #modal[data-kind=life-cabin] {
   width:min(94vw,408px);max-height:calc(100dvh - 14px);
@@ -7940,6 +7983,8 @@ body.farm-active #modal .little-life .pocket-main .pocket-apps.pocket-pins butto
   #modal[data-kind=life-cabin] .life-pixel {max-width:40dvh;margin-bottom:6px}
   #modal[data-kind=life-cabin] .life-actions {margin-top:6px}
 }
+.flight-plan label{display:grid;gap:3px;margin:9px 0;font:21px/1.1 var(--farm-pixel)}
+.flight-plan input,.flight-plan select{padding:9px;min-width:0;max-width:100%;border:2px solid #6c4d37;background:#fff4cf;color:#2d344b;font:20px/1.1 var(--farm-pixel)}
 
 /* farm-seoul.css */
 #modal[data-kind=life-seoul-show]{
@@ -8306,6 +8351,10 @@ body.farm-active #modal[data-kind=life-cartridge]{width:min(456px,97%);max-heigh
 #st [data-st=at] {display:flex;align-items:center;justify-content:center;gap:6px;background:#88e5ce;color:#212448;box-shadow:inset 0 3px #c6ffdf,inset 0 -4px #498b92;font-size:18px;line-height:1;padding:2px 5px}
 #st [data-st=at]:disabled {opacity:.5;cursor:default}
 #st [data-st=set-at] {padding-inline:9px}
+#st [data-st=bookmarks] {color:#ffd166;min-width:36px}
+.st-names {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:6px 0}
+.st-names input,.st-names button {min-width:0;overflow-wrap:anywhere;font:20px/1.12 var(--farm-pixel)}
+.st-names input {background:#fff5de;border:2px solid #a2673b;padding:7px}
 #st [data-st=reset-at] {color:#a7e9df}
 @media(max-width:380px){
   #st [data-st=set-at],#st [data-st=reset-at]{font-size:18px;padding-inline:4px}
@@ -8868,6 +8917,26 @@ body.farm-active #modal[data-kind=life-cartridge]{width:min(456px,97%);max-heigh
   #aq .aq-guess{font-size:16px}
   #aq .aq-content{padding:9px}
   #aq .aq-label,#aq-count{font-size:19px}
+}
+#aq .aq-area,#aq .aq-settings{flex-wrap:wrap}
+#aq .aq-settings{margin-top:12px}
+#aq .aq-mode{
+  display:flex;gap:6px;align-items:center;min-height:40px;margin-left:auto;
+  padding:4px 8px;background:#fff9e6;border:2px solid #563b3e;border-radius:5px;cursor:pointer;
+}
+#aq .aq-mode:has(:checked){background:#d9f3d6;border-color:#23685e}
+#aq .aq-mode input{margin:0;width:18px;height:18px;accent-color:#185e58}
+#aq .aq-mode span{font-size:18px;color:#163e41;background:none;padding:0}
+#aq .aq-area{margin:10px 0 2px}
+#aq .aq-area>strong{flex:1;min-width:72px}
+#aq .aq-why{color:#6c473e;font-size:20px;line-height:1.1;margin:-8px 0 14px}
+#aq .aq-past{background:#fff9e6;margin-top:12px;padding:10px;border-left:4px solid #23685e}
+#aq .aq-past b{display:block;margin:6px 0;color:#135852}
+#aq .aq-past .aq-hint{white-space:pre-wrap}
+@media(max-width:369px){
+  #aq .aq-mode{padding:3px 5px}
+  #aq .aq-mode span{font-size:17px}
+  #aq .aq-area>span{padding:3px 5px}
 }
 
 /* farm-admin.css */

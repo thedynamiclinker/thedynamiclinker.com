@@ -3793,7 +3793,7 @@ function makeDialog(){
   document.body.append(dialog);
   window.FarmConnections?.addMic($('ask'));
   if(typeof window.NativeCapabilities?.openSuiteUpdates==='function'){
-    const updates=B('App updates',()=>window.NativeCapabilities.openSuiteUpdates(),'ws-link');
+    const updates=B('Update All',()=>window.NativeCapabilities.openSuiteUpdates(),'ws-link');
     updates.id='ws-app-updates';
     $('source').before(updates);
   }
@@ -5935,6 +5935,30 @@ window.FarmUpdates=(()=>{
     failed:'Couldn’t verify an update. You can keep playing this version.',
     local:'This version can’t check for updates.'
   };
+  let downloadLine='',notes=[];
+  function compare(a,b){
+    const parts=b.split('.').map(Number);
+    return a.split('.').map((v,i)=>Number(v)-parts[i]).find(n=>n!==0)||0;
+  }
+  function describe(raw){
+    try{
+      const data=typeof raw==='string'?JSON.parse(raw):raw;
+      const rows=[data,...(Array.isArray(data.history)?data.history:[])];
+      const version=v=>typeof v==='string'&&/^\d+\.\d+\.\d+$/.test(v);
+      if(!version(current)||!version(data.version))return;
+      const target=next||data.version;
+      if(!version(target)||!rows.some(r=>r?.version===target))return;
+      notes=rows.filter(r=>version(r?.version)&&typeof r.summary==='string'&&r.summary.trim()&&
+        compare(r.version,current)>0&&compare(r.version,target)<=0).slice(0,65);
+    }catch{/* A missing release description never blocks installation. */}
+  }
+  function detail(){
+    if(!notes.length)return '';
+    const {text,fine}=FarmPage;
+    const lines=notes.map(n=>text(n.version+' · '+n.summary.slice(0,280)));
+    return fine('What changed since '+current)+lines[0]+(lines.length>1?
+      '<details><summary>Earlier changes ('+(lines.length-1)+')</summary>'+lines.slice(1).join('')+'</details>':'');
+  }
   function render(){
     const {show,text,fine}=FarmPage;
     const edition=guest?'Ancestral · Nameless':linux?'Linux':web?'Home Screen & web':ios?'iPhone & iPad':android?'Android':'Local build';
@@ -5942,12 +5966,12 @@ window.FarmUpdates=(()=>{
       linux?'Your saved game stays on this computer when you update.':web?'Refreshing keeps your saved game.':
       ios?'Ancestral checks automatically. Update in place to keep your sign-in and saved game.':
       android?'New updates download as you play. You choose when to install.':'';
-    show(guest?'Update All':'Updates',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
-      '<div role="status">'+text(status[step])+'</div>'+fine(info),[
+    show('Update All',text(edition+(current?' · '+current:'')+(next?' → '+next:''))+
+      '<div role="status">'+text(status[step])+'<span data-update-progress>'+downloadLine+'</span></div>'+detail()+fine(info),[
         step==='linux'&&['Linux downloads',()=>window.open('https://github.com/new-human-shell/ancestral/releases','_blank','noopener'),'linux-downloads'],
-        (step==='web'||step==='refresh')&&[guest?'Update now':'Refresh now',apply,'apply-update'],
+        (step==='web'||step==='refresh')&&['Update All',apply,'apply-update'],
         step==='permission'&&['Allow installs',install,'allow-update'],
-        step==='ready'&&['Install update',install,'install-update'],
+        step==='ready'&&['Update All',install,'install-update'],
         step==='requested'&&['Try again',install,'install-update'],
         (step==='requested'||step==='family')&&['Open family installs',familyInstalls,'family-update'],
         step==='metered'&&['Download now',()=>check(true),'download-update'],
@@ -5960,16 +5984,28 @@ window.FarmUpdates=(()=>{
     button.toggleAttribute('data-update-ready',shortcut());
     button.setAttribute('aria-label',shortcut()?'Settings · Update ready':'Settings');
   }
-  function reply(value,before=current,after=''){
+  function reply(value,before=current,after='',received=0,total=-1,description=''){
     clearTimeout(watchdog);
     const heartbeat=value==='downloading'&&step===value&&current===before&&next===after;
     if(!Object.hasOwn(status,value))value='failed';
+    if(after!==next||before!==current)notes=[];
     step=value;current=before;next=after;
+    if(description)describe(description);
+    downloadLine='';
+    if(step==='downloading'&&Number.isFinite(received)&&received>0){
+      downloadLine=Number.isFinite(total)&&total>=received?
+        Math.floor(100*received/total)+'% · '+((total-received)/1000000).toFixed(1)+' MB left':
+        (received/1000000).toFixed(1)+' MB downloaded';
+    }
     if(busy())watchdog=setTimeout(()=>{
       applying=false;
       reply('failed');
     },value==='downloading'?180000:45000);
-    if(heartbeat)return;
+    if(heartbeat){
+      const line=modal.querySelector('[data-update-progress]');
+      if(line)line.textContent=downloadLine;
+      return;
+    }
     if(value==='publishing'&&rollouts<6)watchdog=setTimeout(()=>{
       if(!document.hidden)check(false,true);
     },10000);
@@ -5979,7 +6015,7 @@ window.FarmUpdates=(()=>{
     if(visible())render();
     else if(web&&ready()&&noticed!==(next||step)){
       noticed=next||step;
-      toast(guest?'New version available. Open Update All on your phone.':'An update is available. Open Updates on your in-game phone.');
+      toast(guest?'New version available. Open Update All on your phone.':'An update is available. Open Update All on your in-game phone.');
     }
   }
   function familyInstalls(){
@@ -5998,7 +6034,15 @@ window.FarmUpdates=(()=>{
   }
   function staged(worker,refreshNow){
     if(!worker)return reply('current');
-    if(!canSwitch()&&!(refreshNow&&visible()&&!document.hidden))return reply('web');
+    if(!canSwitch()&&!(refreshNow&&visible()&&!document.hidden)){
+      reply('web');
+      fetch('./ancestral-checkpoint.json?latest',{cache:'no-store',credentials:'omit',redirect:'error'})
+        .then(r=>r.ok?r.json():null).then(data=>{
+          if(step!=='web'||!data)return;
+          describe(data);if(visible())render();
+        }).catch(()=>{});
+      return;
+    }
     applying=true;reply('applying');
     worker.postMessage('ancestral-apply');
   }
@@ -6007,11 +6051,11 @@ window.FarmUpdates=(()=>{
     const response=await fetch('./ancestral-checkpoint.json?latest',{
       cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw Error();
-    const {version}=await response.json();
+    const data=await response.json(),{version}=data;
     if(!/^\d+\.\d+\.\d+$/.test(version))throw Error();
     const installed=current.split('.').map(Number);
     const diff=version.split('.').map((v,i)=>Number(v)-installed[i]).find(d=>d!==0);
-    if(diff>0)reply(guest?'web':'linux',current,version);
+    if(diff>0)reply(guest?'web':'linux',current,version,0,-1,data);
     else reply('current');
   }
   async function browserCheck(request){
@@ -6186,7 +6230,7 @@ window.FarmUpdates=(()=>{
     render();
     if(step==='web'||step==='refresh')apply();
     else if(step==='family')familyInstalls();
-    else if(installable())install();
+    else if(installable()&&!notes.length)install();
   }
   return {open,reply,resume,ready,quick,restore,badge,shortcut,
     get wifiOnly(){return wifiOnly;},
@@ -6199,7 +6243,7 @@ window.FarmUpdates=(()=>{
     get version(){return current||((android||ios)&&window.AncestralBundleVersion)||'';},
     get offered(){return next;},
     action:()=>({requested:'Try again',family:'Open family installs',metered:'Download update',permission:'Allow installs'})[step]||
-      (ready()?(ios||android?'Install update':'Update now'):'Check for updates')};
+      ('Update All')};
 })();
 
 ;
@@ -7114,7 +7158,27 @@ window.FarmWorld=(()=>{
   // An itinerary is anchored to an instant, even when the device and
   // the shared house display different civil clocks.
   const instant=()=>Date.now()+(window.FarmTogether?.worldId?.()?offset:0);
-  return {now,instant,clock,mark,resume,remember,read,forget};
+  const zones={
+    austin:'America/Chicago',edmonton:'America/Edmonton',saltlake:'America/Denver',waterloo:'America/Toronto',
+    london:'Europe/London',paris:'Europe/Paris',hyderabad:'Asia/Kolkata',seoul:'Asia/Seoul',pyongyang:'Asia/Pyongyang'
+  };
+  for(const town of ['santabarbara','escondido','losangeles','carlsbad','lajolla','sandiego','pasadena','seattle'])zones[town]='America/Los_Angeles';
+  for(const town of ['changchun','shanghai','fujian','yunnan','beijing'])zones[town]='Asia/Shanghai';
+  const zone=town=>zones[town]||'America/New_York';
+  let cache;
+  // Show two civil dates from one instant. Never change time-travel previews
+  // or run the home, the family schedule or the save clock on visitor time.
+  function travelClock(t){
+    if(t.preview||!window.FarmTowns||FarmTowns.key==='austin')return;
+    const town=FarmTowns.here(),stamp=instant(),minute=Math.floor(stamp/60000);
+    if(cache?.town===town.id&&cache.minute===minute)return cache;
+    const wall=id=>new Intl.DateTimeFormat('en-US',{timeZone:zone(id),weekday:'short',month:'short',
+      day:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(stamp);
+    const local=wall(town.id),home=wall('austin'),hours=s=>s.match(/\d+:\d+\s*[AP]M/)[0];
+    cache={town:town.id,minute,local:hours(local),home:hours(home),lines:[town.name+' · '+local,'Home · Pflugerville · '+home]};
+    return cache;
+  }
+  return {now,instant,clock,mark,resume,remember,read,forget,travelClock,zone};
 })();
 
 ;
@@ -7577,8 +7641,10 @@ window.FarmDay=(()=>{
     const times=[[390,'6:30 AM'],[405,'6:45 AM'],[540,'9 AM'],...(!t.weekday?[[630,'10:30 AM']]:[]),[690,'11:30 AM'],
       ...(t.weekday?[[750,'12:30 PM']]:[]),[840,'2 PM'],...(t.weekday?[[900,'3 PM']]:[]),[960,'4 PM'],[1050,'5:30 PM'],
       [1080,'6 PM'],[1170,'7:30 PM'],[1190,'7:50 PM'],[1210,'8:10 PM'],[1245,'8:45 PM'],[1320,'10 PM'],[1350,'10:30 PM'],[1410,'11:30 PM']];
+    const clocks=FarmWorld.travelClock(t);
     showModal('Farm clock','farm-clock',
-      '<div class="clock-line"><strong>'+t.label+(' · '+(t.year+FarmYears.age()-3))+'</strong> '+new Date(t.year,t.month,t.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</div>'+
+      (clocks?clocks.lines.map(s=>'<div class="clock-line"><strong>'+esc(s)+'</strong></div>').join(''):
+      '<div class="clock-line"><strong>'+t.label+(' · '+(t.year+FarmYears.age()-3))+'</strong> '+new Date(t.year,t.month,t.day).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</div>')+
       (inbox?'<details class="clock-bedtime"'+(fromPhone||notes.unread.length?' open':'')+'><summary>'+
         (messages.length===1?'Bedtime note':'Bedtime notes')+'</summary>'+
         '<p>The game writes these reminders each night. No reply needed.</p>'+inbox+settings+'</details>':
@@ -21051,7 +21117,7 @@ window.FarmWays=(()=>{
 'use strict';
 window.FarmNavigation=(()=>{
   let stack=[],current=null,mode=null;
-  const handlers=new WeakMap();
+  const handlers=new WeakMap(),destinations=new WeakMap();
   const owner=()=>window.FarmGame?.isOpen()&&FarmLife.profile&&
     (window.FarmNameless?.active||FarmFamilyKeys.authorized())&&
     FarmLife.keyFor(FarmLife.profile,FarmLife.visiting)+'/'+FarmFamilyKeys.seat();
@@ -21110,12 +21176,31 @@ window.FarmNavigation=(()=>{
     b.title=stack.at(-1)?.page.launcher?'Back to my phone':'Back';
     b.setAttribute('aria-label',b.title);
     b.innerHTML='<svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20" fill="currentColor"><path d="M9 2h4v3h-3v3h12v4H10v3h3v3H9v-3H6v-3H3V8h3V5h3z"/></svg>';
-    b.onclick=()=>{if(b.isConnected&&modal.open)handleBack();};
+    // Leave the arrow unlabelled visually until the player holds it.
+    let timer,held=false;
+    const stop=()=>clearTimeout(timer);
+    b.onpointerdown=e=>{
+      if(!e.isPrimary||e.button!==0)return;
+      held=false;
+      timer=setTimeout(()=>{
+        if(!b.isConnected||!modal.open)return;
+        held=true;
+        const prior=stack.at(-1)?.page,destination=destinations.get(current?.form)?.();
+        const hint=document.createElement('span');
+        hint.className='back-hint';hint.setAttribute('role','status');
+        hint.textContent=destination?'Back to '+destination:prior?.launcher?'Back to my phone':prior?.title?'Back to '+prior.title:'Back to the game';
+        b.after(hint);setTimeout(()=>hint.remove(),2000);
+      },520);
+    };
+    b.onpointerleave=b.onpointerup=b.onpointercancel=stop;
+    b.oncontextmenu=e=>e.preventDefault();
+    b.onclick=e=>{stop();if(held&&e.detail){held=false;return;}if(b.isConnected&&modal.open)handleBack();};
     modalContent.querySelector('.dialog-head').prepend(b);
   }
   function onBack(callback,root){
     const form=root.closest('#editor');
     if(!form)return;
+    destinations.delete(form);
     handlers.set(form,()=>root.isConnected&&callback());
     const b=modalContent.querySelector('.game-return');
     if(b){b.title='Back';b.setAttribute('aria-label','Back');}
@@ -21124,9 +21209,14 @@ window.FarmNavigation=(()=>{
     const steps=[];
     onBack(()=>{
       if(!steps.length)return false;
-      steps.pop()();return true;
+      steps.pop().undo();return true;
     },root);
-    return undo=>{steps.push(undo);if(steps.length>64)steps.shift();};
+    const form=root.closest('#editor');
+    if(form)destinations.set(form,()=>root.isConnected&&steps.at(-1)?.name);
+    return undo=>{
+      const name=modalContent.querySelector('#modal-title')?.textContent.trim();
+      steps.push({undo,name});if(steps.length>64)steps.shift();
+    };
   }
   function back(){
     if(!active()){
@@ -21998,7 +22088,13 @@ window.FarmTubes=(()=>{
           if(attempt!==token)return;
           clearTimeout(timer);
           if(active())onLocal?.(animated?film.source:track.source,!film||animated||file.name.toLowerCase().endsWith('.mp4'));
-        },()=>{if(attempt===token)next();});
+        },()=>{if(attempt===token)next();},animated?film.source:track.source);
+        if(animated){
+          const original=document.createElement('button');
+          original.type='button';original.dataset.version='original';original.textContent='Original';
+          original.onclick=()=>{if(active()&&attempt===token){clear();animated=false;lookup(true);}};
+          player.panel.querySelector('.movie-tools').append(original);
+        }
         player.video.dataset.tubeCopy=copyId(animated?film.source:track.source,file.name);
       }catch{if(attempt===token)next();}
     }
@@ -22030,12 +22126,7 @@ window.FarmTubes=(()=>{
           stage.querySelector('[data-version=repair]').onclick=()=>stage.closest('.mix-record').querySelector('.tube-animated').click();
           return;
         }
-        if(forceOriginal||!special||animated){play(animated);return;}
-        // Wait for a choice before opening either decoder or contacting YouTube.
-        stage.innerHTML='<div class="tube-versions"><b>Which video?</b><div>'+
-          '<button type="button" data-version="original">Original</button>'+
-          '<button type="button" data-version="animated">16-bit V'+film.version+'</button></div></div>';
-        for(const b of stage.querySelectorAll('[data-version]'))b.onclick=()=>play(b.dataset.version==='animated');
+        play(!forceOriginal&&(animated||!!special));
       }).catch(()=>{if(token===attempt)remote();});
     }
     lookup();
@@ -45559,7 +45650,7 @@ window.FarmDevices=(()=>{
     walkies:['Walkies','#a94373'],camera:['Camera','#335773'],gpt:['GPT','#ffffff'],wobot:['Wobot','#193137'],record:['Record','#a43f4b'],
     nature:['Nature','#78d9e1'],fish:['Fish','#177eac'],trees:['Trees','#a5dcf6'],rocks:['Rocks','#dc9d58'],
     cloudflare:['Cloudflare','#183957'],
-    updates:[window.FarmNameless?.active?'Update All':'Updates','#357ac1'],videos:['Videos','#ca612d'],creator:['Creator','#edab79'],images:['Images','#537bc3'],invite:['Invite','#257763'],
+    updates:['Update All','#357ac1'],videos:['Videos','#ca612d'],creator:['Creator','#edab79'],images:['Images','#537bc3'],invite:['Invite','#257763'],
     globe:['Earth','#296cb1'],flights:['Flights','#308792'],cars:['Cars','#af4738'],shell:['Terminal','#20323b'],grep:['grep','#12635f'],messages:['Messages','#257858'],calls:['Calls','#417c45'],dates:['Calendar','#a64442'],
     sms:['SMS','#1674e4'],what:['What?','#14b968'],email:['Email','#fffaf4'],
     contacts:['Contacts','#ed7625'],faces:['Faces','#67b8ef'],switch:['Switch','#6743a2'],visit:['Visit','#087c76'],voicemail:['Voicemail','#bc5635'],roads:['Map','#3075a9'],
@@ -45943,7 +46034,8 @@ window.FarmDevices=(()=>{
   const sortByColor=()=>get('phoneSortByColor',FarmLife.role==='mei')===true;
   function colorOrder(id){
     // Use the tile paint, so white symbols, alerts and gold stars never move an app.
-    const rgb=parseInt(apps[id][1].slice(1),16),r=rgb>>16,g=(rgb>>8)&255,b=rgb&255;
+    // Creator paints a purple sunset across the top of its orange base.
+    const rgb=parseInt(id==='creator'?'ad7898':apps[id][1].slice(1),16),r=rgb>>16,g=(rgb>>8)&255,b=rgb&255;
     const high=Math.max(r,g,b),chroma=high-Math.min(r,g,b);
     if(chroma<16)return 360;
     // Begin the hue wheel just before red to keep rose and scarlet together.
@@ -45999,7 +46091,7 @@ window.FarmDevices=(()=>{
     grid.className='pocket-apps pocket-dock';
     hint.className='pocket-hint';hint.setAttribute('role','status');
     hint.textContent=slot==='phone'?(window.FarmDesktop?.enabled?
-      'Arrows to choose · Enter to open · F to star · Alt + 1–5 to pin':'Hold to star · Hold and drag to pin'):
+      'Arrows to choose · Enter to open · F to star · Alt + 1–5 to pin':'Hold to star · Drag onto an app to group it'):
       matchMedia('(pointer: fine)').matches?'Hold or press F to star an app':'Hold an app to star it';
     root.querySelector('.pocket-status').after(grid,hint);
     const key='appStars.'+slot,stored=get(key,[]),stars=new Set(Array.isArray(stored)?stored:[]);
@@ -46042,6 +46134,7 @@ window.FarmDevices=(()=>{
       icons.sort((a,b)=>Number(stars.has(b.id))-Number(stars.has(a.id))||
         a.order-b.order||apps[a.id][0].localeCompare(apps[b.id][0],'en'));
       grid.replaceChildren(...icons.map(x=>x.b));
+      grid.dispatchEvent(new Event('reorder'));
       grid.scrollTop=0;
     }
     function toggle(b){
@@ -46097,6 +46190,78 @@ window.FarmDevices=(()=>{
       phone.classList.toggle('choosing-pin',index!==-1);
       hint.textContent=index<0?tip:'Tap an app to pin it · Tap + again to cancel';
     }
+    // Stored groups are only a layout. Reuse the live, permission-checked
+    // buttons from this launcher so shortcuts and badges stay in sync.
+    const groups=get('phoneFolders',[]),seen=new Set();
+    let folders=[],opened=null;
+    if(Array.isArray(groups))for(const group of groups){
+      if(!Array.isArray(group?.ids))continue;
+      const ids=group.ids.filter(id=>buttons.has(id)&&!pins.includes(id)&&!seen.has(id)&&seen.add(id));
+      if(ids.length>=2)folders.push({ids,name:String(group.name||'Folder').slice(0,18)});
+    }
+    const groupOf=id=>folders.find(g=>g.ids.includes(id));
+    function persist(){
+      folders=folders.filter(group=>group.ids.length>=2);
+      if(!folders.includes(opened))opened=null;
+      set('phoneFolders',folders);
+    }
+    function folderTile(group){
+      const tile=document.createElement('button'),canvas=document.createElement('canvas');
+      tile.type='button';tile.dataset.folder=String(folders.indexOf(group));
+      tile.setAttribute('aria-expanded',String(group===opened));
+      tile.setAttribute('aria-label',group.name+' · '+group.ids.map(id=>apps[id][0]).join(', '));
+      canvas.width=canvas.height=72;
+      const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+      ctx.fillStyle='#f7cf7a';ctx.fillRect(4,4,30,14);ctx.fillRect(2,12,68,57);
+      ctx.fillStyle='#745132';ctx.fillRect(5,15,62,50);
+      group.ids.slice(0,4).forEach((id,i)=>ctx.drawImage(buttons.get(id).querySelector('canvas'),10+28*(i%2),16+24*Math.floor(i/2),23,23));
+      tile.append(canvas,document.createTextNode(group.name));
+      tile.onclick=()=>{
+        if(filling>=0)chooseSlot(-1);
+        opened=opened===group?null:group;
+        redraw();
+        grid.querySelector('[data-folder="'+folders.indexOf(group)+'"]')?.scrollIntoView({block:'nearest'});
+      };
+      return tile;
+    }
+    function layout(){
+      for(const b of grid.querySelectorAll('[data-folder],.pocket-folder-edit'))b.remove();
+      const tiles=folders.map(folderTile);
+      grid.prepend(...tiles);
+      for(const g of folders)for(const id of g.ids)buttons.get(id).remove();
+      if(!opened)return;
+      const row=document.createElement('div'),field=document.createElement('input'),split=document.createElement('button');
+      row.className='pocket-folder-edit';
+      field.maxLength=18;field.value=opened.name;field.setAttribute('aria-label','Folder name');
+      const editing=opened;
+      field.onchange=()=>{
+        editing.name=field.value.trim()||'Folder';persist();
+        const tile=tiles[folders.indexOf(editing)];
+        if(tile)tile.replaceWith(folderTile(editing));
+      };
+      field.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();field.blur();}};
+      split.type='button';split.textContent='Ungroup';
+      split.onclick=()=>{folders=folders.filter(g=>g!==editing);persist();redraw();};
+      row.append(field,split);
+      tiles.at(-1).after(row,...opened.ids.map(id=>buttons.get(id)));
+    }
+    function redraw(){
+      const top=grid.scrollTop;
+      arrange();grid.scrollTop=top;
+    }
+    function groupDrop(b,target){
+      const id=b.dataset.app,other=target.dataset.app;
+      const prior=groupOf(id);
+      let group=other?groupOf(other):folders[Number(target.dataset.folder)];
+      if(prior&&prior===group)return;
+      if(prior)prior.ids=prior.ids.filter(x=>x!==id);
+      if(!group){
+        group={name:'Folder '+(folders.length+1),ids:[other]};
+        folders.push(group);
+      }
+      group.ids.push(id);opened=group;persist();redraw();grid.scrollTop=0;
+      hint.textContent=apps[id][0]+' moved to '+group.name;
+    }
     function render(){
       dock.replaceChildren(...pins.map((id,i)=>{
         if(id)return buttons.get(id);
@@ -46107,11 +46272,19 @@ window.FarmDevices=(()=>{
         vacancy.onclick=()=>chooseSlot(filling===i?-1:i);
         return vacancy;
       }));
+      layout();
     }
+    // Sorting calls arrange() directly on return from Settings.
+    grid.addEventListener('reorder',render);
     render();
     function pin(b,index){
       if(filling>=0)chooseSlot(-1);
       const id=b.dataset.app,old=pins.indexOf(id);
+      const group=groupOf(id);
+      if(group){
+        group.ids=group.ids.filter(x=>x!==id);persist();
+        if(index<0){redraw();return;}
+      }
       if(index===old)return;
       if(index<0)pins[old]=null;
       else if(old<0)pins[index]=id;
@@ -46120,9 +46293,9 @@ window.FarmDevices=(()=>{
       set('phonePins',pins);
       hint.textContent=apps[id][0]+(index<0?' unpinned':' pinned to slot '+(index+1));
       const top=grid.scrollTop;
-      arrange();render();grid.scrollTop=top;
+      arrange();grid.scrollTop=top;
     }
-    function star(b){toggle(b);arrange();render();}
+    function star(b){toggle(b);arrange();}
     phone.onkeydown=e=>{
       const b=e.target.closest('[data-app]');
       if(!b||drag||e.ctrlKey||e.metaKey||e.repeat)return;
@@ -46162,14 +46335,20 @@ window.FarmDevices=(()=>{
       if(!d.moved)return;
       const r=dock.getBoundingClientRect(),g=grid.getBoundingClientRect();
       phone.querySelector('.pin-target')?.classList.remove('pin-target');
-      d.index=null;
+      d.index=null;d.target=null;
       if(x>=r.left&&x<r.right&&y>=r.top&&y<=r.bottom){
         d.index=Math.floor(pins.length*(x-r.left)/r.width);
         dock.children[d.index].classList.add('pin-target');
         hint.textContent='Drop in slot '+(d.index+1);
       }else if(dock.contains(d.b)&&x>=g.left&&x<=g.right&&y>=g.top&&y<=g.bottom){
         d.index=-1;hint.textContent='Drop to unpin';
-      }else hint.textContent='Drag to the bottom row';
+      }else{
+        const hit=document.elementFromPoint(x,y)?.closest('[data-app],[data-folder]');
+        if(hit&&grid.contains(hit)&&hit!==d.b){
+          d.target=hit;hit.classList.add('pin-target');
+          hint.textContent='Drop to group with '+hit.textContent;
+        }else hint.textContent='Drop on an app, folder or pin';
+      }
     }
     function finish(e){
       if(!drag)return;
@@ -46186,6 +46365,7 @@ window.FarmDevices=(()=>{
         hint.textContent=tip;
         if(e&&phone.isConnected&&modal.open){
           if(!d.moved)star(d.b);
+          else if(d.target)groupDrop(d.b,d.target);
           else if(d.index!=null)pin(d.b,d.index);
         }
       }
@@ -46309,7 +46489,7 @@ window.FarmDevices=(()=>{
         FarmBtsIdeas.installed()!==ids.includes('btsIdeas')||
         FarmTelepathy.installed()!==ids.includes('telepathy')){FarmNavigation.replace();home();}
     });
-    const actions={admin:()=>FarmReview.open(),cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmSystem.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
+    const actions={admin:()=>FarmReview.open(),cloudflare:()=>FarmCloudflare.open(),historyDog:()=>FarmHistoryDog.open(),btsHouse:()=>FarmSeoul.play(),btsIdeas:()=>FarmBtsIdeas.open(),telepathy:()=>FarmTelepathy.open(),spacetime:()=>FarmSpaceTime.open(),system:()=>FarmKit.open(),familyBook:()=>FarmAdmin.open('family'),ideas:()=>FarmAdmin.open('ideas'),camera:()=>FarmCamera.open(),updates:()=>FarmUpdates.open(),gpt:()=>FarmGPT.open(),
       yahweh:()=>FarmYahweh.open(),invite:()=>FarmInvites.picker(),record:()=>FarmRecorder.open(),videos:()=>FarmVideos.open(),creator:()=>FarmCreator.open(),images:()=>FarmImages.open(),shell:()=>FarmTTY.open(()=>home(),true),grep:()=>FarmGrep.open(),calls:FarmPocket.calls,sms:()=>FarmSMS.open(),what:()=>FarmWhat.open(),email:()=>FarmEmail.open(),messages:FarmMessages.open,dates:FarmPocket.dates,contacts:FarmCards.book,faces:()=>open('faces'),news:()=>open('news'),voicemail:FarmCards.voicemail,roads:()=>FarmOverworld.open(),globe:()=>FarmGlobe.open(),flights:()=>FarmFlights.open(),cars:()=>FarmGlobe.cars(),
       switch:()=>open('switch'),visit:()=>open('visit'),abcHouse:()=>ABCHouse.open(),field:FarmYard.pack,saves:FarmSave.menu,watch:FarmDay.showClock,
       walkies:()=>FarmRamyaApp.open(()=>home()),pocket:()=>FarmDesk.open('little',()=>home()),score:()=>open('score','library'),calendar,notes:()=>notes(FarmLife.role),phone:Homestead.phone,
@@ -46911,6 +47091,7 @@ window.FarmPocket=(()=>{
       entries.map(text).join('')+paper+'</div><textarea maxlength="320" aria-label="Day note" placeholder="Remember this day…"></textarea>'+
       '<small class="life-note" role="status" data-note-status>Notes save automatically.</small>',[
         ['Done',()=>{if(save()&&!FarmDevices.phoneBack())open('phone');},'save'],
+        !FarmLife.visiting&&!window.FarmNameless?.active&&['Calendar flights',()=>{if(save())FarmFlights.calendar();},'calendar-flights'],
         trip&&['Boarding passes',()=>FarmFlights.open(),'passes'],letter],'calendar');
     const field=root.querySelector('textarea'),status=root.querySelector('[data-note-status]');
     field.value=get(memo,'');
@@ -47638,36 +47819,111 @@ window.FarmYears=(()=>{
       for(let i=0;i<4;i++)r(15+32*i+Math.cos(n*.1+i)*5,(n+i*7)%45,1,1,'#ffe6a0');
     },180);
   }
-  function write(location='shelf',draft='',to=28){
+  // Only the two formats we create here can be played from an imported letter.
+  function attachments(value){
+    const result={};
+    if(typeof value?.picture==='string'&&value.picture.length<=200000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(value.picture))result.picture=value.picture;
+    if(typeof value?.voice==='string'&&value.voice.length<=160000&&/^data:audio\/(?:mp4|webm);base64,[a-zA-Z0-9+/]+={0,2}$/.test(value.voice))result.voice=value.voice;
+    return result;
+  }
+  function showMedia(root,letter){
+    const box=root.querySelector('.letter-media');
+    if(!box)return;
+    const {picture,voice}=attachments(letter);
+    box.replaceChildren();
+    if(picture){
+      const img=new Image();img.alt='Photo tucked in the letter';img.src=picture;box.append(img);
+    }
+    if(voice){
+      const clip=document.createElement('audio');
+      clip.controls=true;clip.preload='metadata';
+      clip.setAttribute('aria-label','Voice note for Luna');
+      const [mime,data]=voice.slice(5).split(';base64,');
+      const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+      const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+      clip.src=url;box.append(clip);
+      const watch=new MutationObserver(()=>{
+        if(clip.isConnected&&modal.open)return;
+        clip.pause();URL.revokeObjectURL(url);watch.disconnect();
+      });
+      watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+    }
+  }
+  function write(location='shelf',draft='',to=28,items={}){
     if(!FarmLife.household||future())return capsule();
     if(!Object.hasOwn(places,location))location='shelf';
+    const media=attachments(items);
+    let loading=false;
     const root=show('While you were asleep',fine('Pick a hiding place and the age when Luna can open your letter.')+
       '<textarea maxlength="6000" rows="7" placeholder="Dear Luna," aria-label="Letter to Luna">'+esc(draft)+'</textarea>'+
+      '<div class="letter-media"></div><div class="letter-tools"><input type="file" accept="image/*" hidden>'+
+      '<button type="button" data-letter="image">Add a photo</button><button type="button" data-letter="mic">Record a note</button>'+
+      '<button type="button" data-letter="clear" hidden>Remove voice note</button></div>'+
+      fine('You can add one picture and up to 25 seconds of your voice. Anyone with the save file can open them.')+
       '<label>Open at age <select aria-label="Open at age">'+ages.filter(n=>n>age()).map(n=>'<option '+(n===to?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
       '<label>Leave it <select aria-label="Hiding place">'+Object.entries(places).map(([k,v])=>'<option value="'+k+'" '+(k===location?'selected':'')+'>'+v+'</option>').join('')+'</select></label>',[
         ['Fold it once',()=>{
+          if(loading||mic.dataset.recording||FarmWhatVoice.waiting())return toast('Finish the photo or recording first.');
           const body=root.querySelector('textarea').value.trim();if(!body)return toast('There’s still a blank page.');
           const [dest,loc]=root.querySelectorAll('select');
           const who={jason:'Daddy',mei:'Mei',ramya:'Ramya',luna:'Luna'}[FarmLife.role]||'Home';
-          const l={body,author:who,date:today(),from:age(),to:+dest.value,location:loc.value};
-          show('For Luna at '+l.to,'<div class="life-paper">'+text(body)+'</div>'+fine(places[l.location]),[
+          const l={...media,body,author:who,date:today(),from:age(),to:+dest.value,location:loc.value};
+          const preview=show('For Luna at '+l.to,'<div class="life-paper">'+text(body)+'<div class="letter-media"></div></div>'+fine(places[l.location]),[
             ['Seal it and leave it here',()=>{if(!set('letters',[...get('letters',[]),l]))return;
               event('letter-written','While she slept, you left a letter in the house.');
               scene('For Luna at '+l.to,'You put everything back just as it was.',[close,['Take a ticket to the diner',()=>FarmVoid.ticket(l.to),'visit']]);},'seal'],
             window.FarmLater?.foldChoice?.(l,letters().length),
-            ['Another draft',()=>write(l.location,l.body,l.to),'edit']]);
+            ['Another draft',()=>write(l.location,l.body,l.to,l),'edit']]);
+          showMedia(preview,l);
+          preview.closest('form').addEventListener('farm-resume',()=>showMedia(preview,l));
         },'fold']]);
+    const file=root.querySelector('input[type=file]'),photo=root.querySelector('[data-letter=image]');
+    const mic=root.querySelector('[data-letter=mic]'),clear=root.querySelector('[data-letter=clear]');
+    const live=()=>modal.open&&root.isConnected;
+    function repaint(){
+      showMedia(root,media);
+      photo.textContent=media.picture?'Remove photo':'Add a photo';
+      clear.hidden=!media.voice;
+    }
+    repaint();
+    root.closest('form').addEventListener('farm-resume',repaint);
+    clear.onclick=()=>{delete media.voice;repaint();};
+    mic.onclick=()=>FarmWhatVoice.record({button:mic,valid:live,ready:voice=>{media.voice=voice;repaint();},warn:toast});
+    photo.onclick=()=>{if(media.picture){delete media.picture;repaint();}else file.click();};
+    file.onchange=async()=>{
+      const item=file.files[0];file.value='';
+      if(!item)return;
+      if(item.size>24000000||!item.type.startsWith('image/'))return toast('Choose a picture under 24 MB.');
+      loading=photo.disabled=true;
+      const url=URL.createObjectURL(item);
+      try{
+        const image=new Image();image.src=url;await image.decode();
+        if(!live())return;
+        const c=document.createElement('canvas');
+        for(const size of [920,680,480,320]){
+          const scale=Math.min(1,size/Math.max(image.width,image.height));
+          c.width=Math.max(1,Math.round(scale*image.width));c.height=Math.max(1,Math.round(scale*image.height));
+          c.getContext('2d').drawImage(image,0,0,c.width,c.height);
+          const picture=c.toDataURL('image/jpeg',.78);
+          if(picture.length<=200000){media.picture=picture;repaint();return;}
+        }
+        throw Error();
+      }catch{if(live())toast('Couldn’t add that photo. Try another.');}
+      finally{loading=photo.disabled=false;URL.revokeObjectURL(url);}
+    };
     root.querySelectorAll('label,select').forEach(el=>el.style.cssText='display:block;width:100%;font:inherit;color:inherit;padding:6px 0;');
   }
   function read(i){
     const letter=letters()[i];if(!letter||!canRead(letter))return capsule();
     if(window.FarmLater?.sealed?.(i,letter,()=>read(i)))return;
     event('read.'+i,'An envelope addressed to you, in '+letter.author+'’s handwriting.');
-    const root=show('For Luna','<div data-score="letter" class="life-paper">'+fine(letter.date+' · Written when you were '+letter.from)+text(letter.body)+'</div>'+
+    const root=show('For Luna','<div data-score="letter" class="life-paper">'+fine(letter.date+' · Written when you were '+letter.from)+text(letter.body)+'<div class="letter-media"></div></div>'+
       (future()?text('A crease through the same word on both sides. You fold it the other way.'):''),[
        ['Put it back',closeModal,'back'],['Sit with it a little longer',()=>{root.querySelector('.life-actions').replaceChildren();},'sit'],
        window.FarmLater?.answerChoice?.(i,letter),
        future()&&['What else was on the computer?','old-home','computer']]);
+    showMedia(root,letter);
+    root.closest('form').addEventListener('farm-resume',()=>showMedia(root,letter));
   }
   function relic(id){
     const paths={
@@ -47735,7 +47991,7 @@ window.FarmYears=(()=>{
     }
   }
   FarmLife.register({era,growing,capsule,'write-letter':write});
-  return {age,future,schedule,visual,player,talk,look,decorate,growing,years};
+  return {attachments,age,future,schedule,visual,player,talk,look,decorate,growing,years};
 })();
 
 ;
@@ -85136,7 +85392,7 @@ window.FarmLetterbox=(()=>{
     const date=string(x.date,48);
     if(kind==='letters'){
       requireThat(x.from<x.to);
-      return {author:string(x.author,35),date,from:year(x.from),to:year(x.to),location:one(x.location,['book','fridge','shelf','car']),body:string(x.body,6000)};
+      return {...FarmYears.attachments(x),author:string(x.author,35),date,from:year(x.from),to:year(x.to),location:one(x.location,['book','fridge','shelf','car']),body:string(x.body,6000)};
     }
     const age=year(x.age),caption=string(x.caption,140);
     if(kind==='drawings'){
@@ -85170,7 +85426,7 @@ window.FarmLetterbox=(()=>{
       all[k].forEach((v,i)=>rows.push('<label class="keepsake-row"><input type="checkbox" data-list="'+k+'" value="'+i+'"><span>'+esc(label(k,v))+'</span></label>'));
     }
     const notice=all.atlasPages.length?fine('Places include the person, their words, object, details and ritual. The original description, notes and visits stay here.'):'';
-    const root=show('For another day',notice+fine('Choose the pieces to keep. The file is readable by anyone with a copy, including sealed letters. Your real mailbox, contacts and device photos stay out of it.')+
+    const root=show('For another day',notice+fine('Choose the pieces to keep. The file is readable by anyone with a copy, including sealed letters. Selected letters include any photo and voice note inside. Your mailbox and contacts stay private.')+
       (rows.join('')||text('Your first letters, drawings and photographs will appear here.')),[
       rows.length&&['Save selected pieces as a file',()=>{
         const data={ancestralKeepsakes:1};let count=0;
@@ -89362,7 +89618,7 @@ window.FarmLater=(()=>{
           ['Show the waitress the envelope',()=>FarmVoid.ticket(l.to),'visit'],
           ['Look where you left it',()=>open('capsule',l.location),'here'],['Leave it there',closeModal,'done']]);
       },'seal'],
-      ['Change the letter',()=>open('write-letter',l.location,l.body,l.to),'edit']
+      ['Change the letter',()=>open('write-letter',l.location,l.body,l.to,l),'edit']
     ]);
     function choose(i){
       mark=i;buttons(root,'.later-folds',stamps.map((s,j)=>[s,()=>choose(j),'stamp'+j]),mark);
@@ -181428,7 +181684,7 @@ window.FarmDirectory=(()=>{
           }
         }
         roster=next;render();
-      }else if(tab==='joined'){
+      }else if(tab==='joined'||mode==='cards'&&query.trim()){
         const live=online();
         root.querySelectorAll('[data-player]').forEach(row=>{
           const value=live.has(row.dataset.player)?'Here now':'Away';
@@ -181469,11 +181725,11 @@ window.FarmDirectory=(()=>{
         button(root.querySelector('.directory-extra'),label,()=>readContacts(true),'match-contacts');
       }
       if(joined&&conversations)return conversations(list,hint,roster);
-      const rows=joined?roster.map(k=>({
+      const shelfRows=shelf=>shelf==='joined'?roster.map(k=>({
         ...groups?.players?.get(k),name:FarmLife.names[k],key:k,choice:'player-'+k,face:FarmPage.portrait(k),
         detail:live.has(k)?'Here now':'Away',
         action:()=>present().includes(k)?FarmTogether.contact(k):sync()
-      })):contacts?groups[tab]:cards;
+      })):contacts?groups[shelf]:cards;
       if(joined){
         const first=roster.filter(k=>!celebrated.has(k));
         if(first.length){
@@ -181489,13 +181745,17 @@ window.FarmDirectory=(()=>{
       if(contacts){
         search=root.querySelector('input');
         search.value=query;
-        search.oninput=()=>{query=search.value;arrange();};
+        search.oninput=()=>{
+          const change=!!query.trim()!==!!search.value.trim();
+          query=search.value;
+          if(change&&gameOnly)redraw();else arrange();
+        };
         if(!saved&&!FarmLife.visiting&&!window.FarmNameless?.active){
           button(search.parentNode,'Saved',()=>FarmCards.savedContacts(),'saved-list');
           button(search.parentNode,'Import',()=>FarmContactImport.open(imported),'import');
         }
       }
-      if(contacts&&!gameOnly){
+      if(contacts&&(!gameOnly||query.trim())){
         if(saved){
           button(search.parentNode,'+ Add',()=>FarmContactImport.edit(null,finishEdit,query),'add-contact');
           button(search.parentNode,'Import',()=>FarmContactImport.open(finishEdit),'import');
@@ -181531,8 +181791,9 @@ window.FarmDirectory=(()=>{
           later.get(item.target)?.();
         }
       },{root:list,rootMargin:'160px 0px'});
-      const records=rows.map(row=>{
-        const id=tab+':'+row.key;
+      function record(row,shelf){
+        const joined=shelf==='joined',potential=shelf==='potential';
+        const id=shelf+':'+row.key;
         const li=document.createElement('div');li.className='directory-row';
         const showCard=saved||row.assigned||joined&&contacts;
         const entry=button(li,'',showCard?()=>details(row,picture,id):potential?()=>{
@@ -181552,6 +181813,12 @@ window.FarmDirectory=(()=>{
         else picture.textContent=row.name.slice(0,1).toUpperCase();
         const body=document.createElement('span');
         body.textContent=row.name;
+        if(mode==='cards'){
+          const label=document.createElement('small');
+          label.className='directory-source';
+          label.textContent=shelves.find(([key])=>key===shelf)[1];
+          body.append(label);
+        }
         const destinations=[row.contact?.phone,row.contact?.email].filter(Boolean);
         for(const value of destinations){
           const line=document.createElement('small');
@@ -181626,7 +181893,9 @@ window.FarmDirectory=(()=>{
         }
         update();
         return {entry,li,id,name:row.name,aliases:row.aliases,contact:row.contact,update};
-      });
+      }
+      const records=shelfRows(tab).map(row=>record(row,tab));
+      let allLoaded=false;
       if(potential&&saved){
         refreshFaces=()=>{
           const lookup=groups.portraits();
@@ -181643,21 +181912,25 @@ window.FarmDirectory=(()=>{
         hint.textContent=row.name+(on?' starred':' unstarred');
       }
       function arrange(){
-        records.sort((a,b)=>Number(favourites.has(b.id))-Number(favourites.has(a.id))||collator.compare(a.name,b.name));
         const q=query.trim().toLowerCase();
+        if(q&&mode==='cards'&&!allLoaded){
+          for(const [key] of shelves)if(key!==tab)for(const row of shelfRows(key))records.push(record(row,key));
+          allLoaded=true;
+        }
+        records.sort((a,b)=>Number(favourites.has(b.id))-Number(favourites.has(a.id))||collator.compare(a.name,b.name));
         const term=FarmInvites.matchName(q);
         const matchesQuery=r=>[r.name,...(r.aliases||[]),r.contact?.phone,r.contact?.email].some(v=>
           v&&(v.toLowerCase().includes(q)||term&&FarmInvites.matchName(v).includes(term)));
-        const matches=q?records.filter(matchesQuery):records;
+        const matches=q?records.filter(matchesQuery):records.filter(r=>r.id.startsWith(tab+':'));
+        if(mode==='cards')for(const row of matches)row.li.querySelector('.directory-source').hidden=!q;
         list.replaceChildren(...matches.map(r=>r.li));
         list.scrollTop=0;
-        if(!matches.length&&q){
-          // A friend can move from Potential Humans to Humans while the book
-          // is open. Keep their name in the field when switching to a match.
-          const other=!saved&&shelves.find(([k])=>k!==tab&&(k==='joined'?
-            roster.some(key=>matchesQuery({...groups.players?.get(key),name:FarmLife.names[key]})):groups[k].some(matchesQuery)));
-          hint.textContent='No matches in this tab.';
-          if(other)button(hint,'Show matches in '+other[1],()=>switchTab(other[0],query),'matches');
+        if(q){
+          hint.textContent=matches.length?'':'No matches.';
+          if(mode==='cards'&&matches.length&&!matches.some(r=>r.id.startsWith(tab+':'))){
+            const [key,label]=shelves.find(([k])=>matches[0].id.startsWith(k+':'));
+            button(hint,'Go to '+label,()=>switchTab(key,query),'matches');
+          }
           return;
         }
         if(!matches.length){
@@ -198722,7 +198995,7 @@ window.FarmWilmingtonVisit=(()=>{
     return t.wilmington?{...t,...t.wilmington}:t;
   }
   const activeStay=(saved,now)=>!!(saved&&saved.profile===FarmLife.profile?.id&&
-    now>=saved.start&&now<saved.until&&!FarmLife.visiting);
+    now>=saved.start&&(saved.until==null||now<saved.until)&&!FarmLife.visiting);
   function liveStay(){
     return window.FarmTogether?.familyActive()?FarmTogether.staying():activeStay(FarmLife.get(laterKey),FarmWorld.instant());
   }
@@ -198763,7 +199036,7 @@ window.FarmWilmingtonVisit=(()=>{
     const t=FarmDay.time(),area=FarmGame.inspect().area;
     if(!canStay(area,t))return;
     const start=t.preview?Date.UTC(t.year,t.month,t.day,0,t.minutes):FarmWorld.instant();
-    const stay=t.wilmingtonStay?null:{profile:FarmLife.profile.id,start,until:start+36*3600000};
+    const stay=t.wilmingtonStay?null:{profile:FarmLife.profile.id,start};
     if(t.preview)rehearsal=stay;
     else if(FarmTogether.familyActive())FarmTogether.setStay(!!stay);
     else if(!FarmLife.set(laterKey,stay))return;
@@ -198771,15 +199044,21 @@ window.FarmWilmingtonVisit=(()=>{
     FarmGame.note(stay?'The four of you are staying at Susie and Mark’s.':'The family stay has ended.',4);
   }
   function travel(area,t){
-    if(!t.wilmingtonStay||!party.includes(FarmLife.role)||!area)return;
+    // Launch briefly builds the home lane before restoring the actual stay.
+    if(!area||!t.wilmingtonStay||!party.includes(FarmLife.role))return;
     const city=FarmTowns.has(area)?FarmTowns.key:FarmTowns.cityFor(area);
     const away=area==='rabbit'||area==='upstairs'||city&&city!=='wilmington';
-    if(!t.preview&&FarmTogether.familyActive())return;
+    if(!t.preview&&FarmTogether.familyActive()){
+      if(!away||!adults.includes(FarmLife.role))return;
+      FarmTogether.setStay(false);
+      return true;
+    }
     const stay=t.preview?rehearsal:FarmLife.get(laterKey);
     if(!stay)return;
-    const now=t.preview?Date.UTC(t.year,t.month,t.day,0,t.minutes):FarmWorld.instant();
-    if(!away&&(!atHouse(area)||stay.until-now>24*3600000))return;
-    const next=away?null:{...stay,until:now+36*3600000};
+    // Upgrade an active legacy stay on the next local visit. Do not
+    // resurrect expired records, or carry a preview onto the live clock.
+    if(!away&&stay.until==null)return;
+    const next=away?null:{profile:stay.profile,start:stay.start};
     if(t.preview)rehearsal=next;else FarmLife.set(laterKey,next);
     return !!away;
   }
@@ -200821,6 +201100,7 @@ window.FarmGame=(()=>{
     else if(t.kind==='meal'){workOrRest(t);FarmCourt.tray();}
     else if(t.kind==='bed'||t.kind==='work'||t.kind==='swing'||t.kind==='rocker'||t.kind==='restroom')workOrRest(t);
     else if(t.kind==='look'){
+      FarmTowns.reached(area,t);
       if((area==='town'&&t.id==='bus'||area==='call-hall'&&t.id==='book')&&window.FarmJing?.lend(t.id))return;
       if(t.familySwap&&window.FarmSwap?.use?.(t))return;
       if(t.fromWires&&window.FarmWires?.use?.(t,area))return;
@@ -200890,11 +201170,12 @@ window.FarmGame=(()=>{
     const location=map?.roomAt?.(player.x,player.y)||map?.name||(scene==='outside'?'Homestead lane':currentHouse?.name||'Home');
     const eastern=FarmWilmingtonVisit.atHouse(area)||time.returnTrip&&time.returnTrip.townId!=='austin'&&
       (area==='airport'||FarmReturnTerminals.has(area)||FarmReturnTrip.has(area));
-    const watchLabel=eastern&&time.wilmington?.label||time.label,clockNote=FarmDay.clockNote(time,area);
+    const clocks=FarmWorld.travelClock(time);
+    const watchLabel=eastern&&time.wilmington?.label||clocks?.local||time.label,clockNote=FarmDay.clockNote(time,area)||(clocks?'Home '+clocks.home:'');
     FarmFamilyHistory.counter(ui.era,time);
     if(ui.clockFace.textContent!==watchLabel||ui.clockNote.textContent!==clockNote){
       ui.clockFace.textContent=watchLabel;ui.clockNote.textContent=clockNote;
-      const label='Farm clock · '+watchLabel+(clockNote?' · Read '+clockNote.toLowerCase():'');
+      const label='Farm clock · '+(clocks?clocks.lines.join(' · '):watchLabel)+(clockNote&&!clocks?' · Read '+clockNote.toLowerCase():'');
       ui.watch.setAttribute('aria-label',label);ui.watch.title=label;
     }
     const away=FarmDay.away(area,time);
@@ -202761,10 +203042,13 @@ window.FarmCartography=(()=>{
       X=x=>x*image.width/art.width;Y=y=>y*image.height/art.height;
     }else ({image,X,Y}=plan(game));
     const at=p=>({x:X(p.x),y:Y(p.y)});
-    const entries=game.targets.filter(t=>['portal','door','exit'].includes(t.kind)&&
+    const discovery=w.byId.get(game.area)?.discovery;
+    const entries=game.targets.filter(t=>(['portal','door','exit'].includes(t.kind)||
+        discovery&&['keepsake','tickets'].includes(t.id))&&
         (t.id!=='we-entry'||t.to==='we-austin')&&Number.isFinite(t.x)&&Number.isFinite(t.y))
       .map(t=>{
         const p=w.byId.get(t.to);
+        if(t.kind==='look')return {...at(t),kind:'walk',target:t,id:t.id,name:'✓ '+t.label,title:discovery};
         const name=t.id==='road-sign'?'Crossroads':t.id==='family-nc'?'Mark & Susie':
           t.kind==='door'&&t.id==='home'?'Home':t.to==='outside'&&game.area==='parents'?'Side street':
           t.to==='parents-yard'?t.label:p?.label||t.label?.split(' · ')[0]||'Exit';
@@ -202946,7 +203230,8 @@ window.FarmOverworld=(()=>{
       home&&make('parents-loft','Loft','attic',parentsName+' · loft','guest bedroom',wing(true,'loft')),
       home&&make('parents-yard','Patio','garden',parentsName+' · backyard','kayaks garage',wing(true,'patio')),
       make('neighborhood','East road','path','Briarwood Road','neighborhood neighbourhood dog gate'),
-      make('nhrmc','Hospital','hospital','New Hanover Regional Medical Center','Wilmington Novant Health NHRMC New Hanover County hospital 2131 South 17th Street neurology stroke'),
+      make('nhrmc','Hospital','hospital','New Hanover Regional Medical Center','Wilmington Novant Health NHRMC New Hanover County hospital 2131 South 17th Street neurology'),
+      {...make('nhrmc-head','Stroke','hospital','Stroke · Anita’s desk','Go Stroke Yourself Wilmington hospital NHRMC neurology Head Anita Handy',undefined,'Take the elevator to 2 · Head, then turn right'),target:'nhrmc-stroke'},
       make('wrightsville','Wrightsville','port','Wrightsville Beach','Wilmington ocean sea sand pier beach'),
       time.year+age-3>=2023&&make('food-gi','Dr. Judy','hospital','Judy · Gastroenterology','Wilmington downtown private practice doctor clinic GI MD'),
       make('food-downtown','Downtown','street','Downtown Wilmington · Market Street','North Carolina Cotton Exchange Thalian Hall theatre books'),
@@ -203186,7 +203471,7 @@ window.FarmOverworld=(()=>{
       make('changchun-park','Jingyue','terrace','Jingyuetan National Forest Park','净月潭 lake forest')
     ]);
     area('roads','yunnan','Yunnan','terrace','Yunnan · 云南','town',[
-      make('yunnan-city','Kunming','citygate','Kunming · Green Lake','昆明 KMG Dali Lijiang railway'),
+      make('yunnan-city','Kunming','citygate','Kunming · Green Lake','昆明 KMG railway'),
       make('yunnan-stone','Shilin','terrace','Shilin · Stone Forest','石林 rock'),
       make('yunnan-hills','Yuanyang','terrace','Yuanyang · Rice terraces','元阳 梯田 Jing Lin 林静 Hani village')
     ]);
@@ -203201,7 +203486,7 @@ window.FarmOverworld=(()=>{
       make('pyongyang-dmz','판문점','citygate','판문점 · 비무장지대','DMZ Panmunjom demilitarized zone')
     ],'Pyongyang North Korea DPRK FNJ 북한');
     area('roads','seoul','Seoul','stadium','Seoul · 서울','town',[
-      make('seoul-concert','BTS concert','stadium','BTS concert · BTS House','Korea Seoul ICN music Hangul ARMY stadium'),
+      {...make('seoul-concert','BTS concert','stadium','BTS concert · Telepathy gift booth','Korea Seoul ICN music Hangul ARMY stadium BTS House Telepathy',undefined,'At the stadium, follow the arrow to the BTS gift booth'),target:'booth'},
       make('seoul-river','Han River','port','Han River · Seoul','Korea Hangang bridge')
     ]);
     area('roads','hyderabad','Hyderabad','dome','Hyderabad · హైదరాబాద్','town',[
@@ -203308,6 +203593,12 @@ window.FarmOverworld=(()=>{
     const byId=new Map();
     for(const district of districts)for(const p of district.places){
       if(!p.visit&&!town.includes(p.id)&&!FarmElsewhere.isArea(p.id))continue;
+      const trip=window.FarmGeography?.discovered(p.id);
+      const train=p.id==='yunnan-city'&&['Dali · 大理','Lijiang · 丽江'].filter(name=>get('yunnanCards',[])?.includes?.(name));
+      if(trip||train?.length){
+        p.discovery=trip?trip.title+' → '+trip.to:'Postcard train → '+train.join(' / ');
+        p.terms=(p.terms||'')+' ticket postcard secret '+p.discovery;
+      }
       if(!byId.has(p.id)||district.id==='court'||district.id==='reach')byId.set(p.id,{...p,district});
     }
     return {age,time,game,here,districts,byId,current:byId.get(here),atHome};
@@ -203400,7 +203691,7 @@ window.FarmOverworld=(()=>{
     const district=w.current&&!FarmTowns.cityFor(w.here)&&!FarmTowns.has(w.here)
       ?w.current.district:null;
     for(const p of w.byId.values()){
-      if(!destination(p)||p.id==='london-city')continue;
+      if(!destination(p)||p.id==='london-city'||p.id==='nhrmc-head')continue;
       const city=FarmTowns.cityFor(p.id);
       if(district?(city||p.district!==district):city!==town.id)continue;
       const title=p.title||p.label;
@@ -203425,10 +203716,18 @@ window.FarmOverworld=(()=>{
     const city=FarmTowns.cityFor(p.id);
     if(!city||!FarmTowns.routable(p.id))return visit(p);
     if(city!==FarmTowns.key)return FarmGlobe.usa(city,p);
-    if((FarmGame.inspect().area||'outside')===p.id)return closeModal();
-    FarmPage.show(p.title,'',[
-      ['Walk with directions',()=>FarmTowns.guide(city,p.id,p.title),'directions'],
-      ['Visit nearby',()=>{if(FarmTowns.guiding)FarmTowns.guide('');visit(p);},'local-visit']
+    if((FarmGame.inspect().area||'outside')===p.id){
+      closeModal();
+      if(p.target)FarmGame.walkTo({kind:'look',id:p.target});
+      return;
+    }
+    FarmPage.show(p.title,p.target?FarmPage.fine(p.note):'',[
+      ['Walk with directions',()=>FarmTowns.guide(city,p.id,p.title,p.target),'directions'],
+      ['Visit nearby',()=>{
+        if(FarmTowns.guiding)FarmTowns.guide('');
+        if(p.target)FarmTowns.guide(city,p.id,p.title,p.target);
+        visit(p.id==='nhrmc-head'?{id:'nhrmc'}:p);
+      },'local-visit']
     ],'directions');
   }
   function visit(p){
@@ -203526,7 +203825,7 @@ window.FarmOverworld=(()=>{
       const label=person?person.title:p.title;
       const visit=button('',person?person.visit:()=>enter(p),'ow-destination');
       visit.dataset[person?'person':'place']=person?person.title:p.id;
-      const sub=(p.district.sketch?'On paper · ':'')+(person?person.note:(p.note||p.district.title)+(w.here===p.id?' · Here':''));
+      const sub=(p.district.sketch?'On paper · ':'')+(person?person.note:(p.discovery?'✓ '+p.discovery:p.note||p.district.title)+(w.here===p.id?' · Here':''));
       visit.append(node('b',null,label),node('small',null,sub));row.append(visit);
       const zoom=button('Map',()=>locate(p),'ow-point');zoom.setAttribute('aria-label','Show '+p.title+' on the map');
       row.append(zoom);
@@ -203677,7 +203976,7 @@ window.FarmOverworld=(()=>{
         const {x,y}=points[i],b=button('',()=>district?enter(p):pickDistrict(p,b.style.left+' '+b.style.top),'ow-door');
         b.style.left=(100*x/width)+'%';b.style.top=(100*y/height)+'%';
         b.dataset[district?'place':'district']=p.id;
-        const label=node('span',null,p.label);
+        const label=node('span',null,(p.discovery?'✓ ':'')+p.label);
         b.append(label);
         if(p.note)b.classList.add('ow-approach');
         if(p.id===here)b.setAttribute('aria-current','location');
@@ -215175,6 +215474,12 @@ window.FarmCep=(()=>{
     if(id==='door'){
       if(!locked(t))return open('cep-room');
       return scene('The door',t.year<2011?'The brass plate is missing.':'The handle goes down. The door doesn’t open.',[
+        ['Visit a Wednesday lab meeting',()=>{
+          if(!FarmSpaceTime.allowed())return FarmVoid.lab();
+          const result=FarmVoid.warp('2016-05-04 12:05 santabarbara');
+          if(result===true&&meeting())open('cep-room');
+          else if(typeof result==='string')toast(result);
+        },'lab-wednesday','May 4, 2016 · 12:05 PM'],
         ['Read the notice',()=>use({id:'notice'},t),'notice'],leave]);
     }
     if(id==='notice'){
@@ -217294,9 +217599,18 @@ window.FarmGeography=(()=>{
     };
     return map;
   }
+  function discovered(id){
+    const note=ends.get(id);
+    const seen=FarmLife.get('keepsakeTrips',[]);
+    return note&&Array.isArray(seen)&&seen.includes(note.reverse?note.dest:id)?note:null;
+  }
   function use(target){
     const note=ends.get(target.geography);
     if(!note)return;
+    if(!discovered(target.geography)){
+      const seen=FarmLife.get('keepsakeTrips',[]);
+      FarmLife.set('keepsakeTrips',[...Array.isArray(seen)?seen:[],note.reverse?note.dest:target.geography]);
+    }
     const {show,text,fine}=FarmPage;
     const visit=note.action||(()=>FarmLife.open(note.dest));
     const label=note.dest==='rivercity-ford'?'Open We the Nameless':note.dest==='winter-yard'?'Open the December calendar':note.to;
@@ -217304,7 +217618,7 @@ window.FarmGeography=(()=>{
       [label,visit,'follow'],['Put it back',()=>closeModal(),'leave']
     ]);
   }
-  return {has:()=>false,attach,use,page};
+  return {has:()=>false,attach,use,page,discovered};
 })();
 
 ;
@@ -219990,9 +220304,13 @@ window.FarmForage=(()=>{
     const spot={x:t.x,y:t.y,place:t.place||'outside',drop,amount,material,hardwood,color};
     q.debris=[...(q.debris||[]),spot];
   }
-  function record(q,group,name,n){
+  function record(q,group,name,n,town,guide){
     const key=group+' · '+name;
     q.finds={...q.finds,[key]:(q.finds?.[key]||0)+n};
+    // Keep the old totals. Attribute each new find to the water or tree
+    // that produced it, even when a loose bundle is picked up much later.
+    const entry=town+'/'+guide+'/'+name;
+    q.townFinds={...q.townFinds,[entry]:(q.townFinds?.[entry]||0)+n};
   }
   function collect(spot){
     const q=FarmYard.read();
@@ -220001,7 +220319,7 @@ window.FarmForage=(()=>{
     q.debris=q.debris.filter(item=>item!==spot);
     q.stuff[drop]=(q.stuff[drop]||0)+amount;
     const group=drop==='wood'?(hardwood?'Hardwood':'Wood'):'Stone';
-    record(q,group,material,amount);
+    record(q,group,material,amount,FarmBanks.placeTown(spot.place),drop==='wood'?'trees':'rocks');
     if(!FarmLife.merge({yard:q}))return false;
     FarmGame.note('+'+amount+' '+material+' · '+group,2.2);
     return true;
@@ -220220,6 +220538,20 @@ window.FarmAngling=(()=>{
     for(let i=0;i<6;i++)r(175,10+i*14,2,1,ink);
   }
 
+  // Same species, same fight regardless of the length of its display name.
+  // Start every pattern in the net. Flatfish settle low, pike dart between
+  // long pauses, and salmon make longer runs with short kicks.
+  function movement(name){
+    if(/halibut|flounder|turbot|catfish|lingcod|sucker/i.test(name))
+      return t=>.31+.11*Math.cos(t*1.25)+.09*sin(t*2.1);
+    if(/pike|mackerel|bluefish|anchovy|yellowtail/i.test(name))
+      return t=>.45+.25*Math.tanh(2*sin(t*1.8))+.045*sin(t*4.4);
+    if(/salmon|trout|bass|walleye|drum|zander/i.test(name))
+      return t=>.46+.28*sin(t*2.12)+.068*sin(t*5.1-.6);
+    if(/bluegill|sunfish|goldfish|perch|pumpkinseed/i.test(name))
+      return t=>.44+.135*sin(t*1.6)+.035*sin(t*4.5-.5);
+    return t=>.48+.22*sin(t*1.75)+.06*sin(t*4.7-1);
+  }
   function cast(spot,onCatch){
     const {townId,habitat,label}=spot;
     const name=FarmFish.choose(townId,habitat);
@@ -220234,7 +220566,7 @@ window.FarmAngling=(()=>{
     const pad=panel.querySelector('[data-choice=angle]'),surface=panel.querySelector('canvas');
     const a=FarmPlacesArt.kit(surface);
     const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const s={name,time:0,power:0};
+    const s={name,time:0,power:0},swim=movement(name);
     const isOpen=()=>root.isConnected&&modal.open;
     const listeners=new AbortController();
     let pressed=null,last=performance.now(),elapsed=0;
@@ -220274,8 +220606,7 @@ window.FarmAngling=(()=>{
       }else if(s.phase==='wait'){
         miss('Too early. Wait for the float to dive.');
       }else if(s.phase==='bite'){
-        Object.assign(s,{progress:.32,lift:.42,depth:.42,velocity:0,inNet:true,
-          speed:1.35+(name.length%7)*.12});
+        Object.assign(s,{progress:.32,lift:.42,depth:swim(0),velocity:0,inNet:true});
         surface.setAttribute('aria-label','Keep the fish inside the net until the gauge fills');
         phase('reel','Keep the fish in the net. Hold to lift, let go to sink.','Lift net');
       }else if(s.phase==='reel'){
@@ -220312,8 +220643,7 @@ window.FarmAngling=(()=>{
           if(s.time>3.2)miss('The fish got away. Tap when the float dives.');
           break;
         case 'reel':{
-          const wave=s.time*s.speed;
-          s.depth=.48+.23*sin(wave)+.062*sin(wave*2.7-1);
+          s.depth=swim(s.time);
           // Integrate speed in normalized depths per second. Drag caps the
           // velocity so the same touch works on a 30 or 120 Hz screen.
           s.velocity+=((pressed!==null?4.5:-3.3)-4.6*s.velocity)*dt;
@@ -222080,7 +222410,7 @@ window.FarmYard=(()=>{
     return FarmAngling.cast({townId,habitat,label},name=>{
       const q=read();
       supply(q,'fish',1);
-      FarmForage.record(q,town+' · '+habitat,name,1);
+      FarmForage.record(q,town+' · '+habitat,name,1,townId,'fish');
       return commit(q,1,'+1 '+name);
     });
   }
@@ -222331,7 +222661,7 @@ Object.assign(FarmKeepsakes,(()=>{
 ;
 /* farm-save.js */
 // A portable checkpoint of the game, never a dump of device storage.
-// Keys are computed here, not taken from the file. Keep family backups separate.
+// Keys are computed here, not taken from the file. The combined export is an explicit choice.
 'use strict';
 window.FarmSave=(()=>{
   const {show,text,fine}=FarmPage, limit=2000000, fields=['story','coins','pantry','refill'];
@@ -222343,7 +222673,8 @@ window.FarmSave=(()=>{
   function menu(){
     if(!canUse())return toast('Return to your farm to save or load a game.');
     show('Save / load game',text(FarmGame.inspect().place+' · '+FarmPocket.date()),[
-      ['Save to a file',write,'export-game','Includes your journal and pictures. Keep the file private.'],
+      ['Back up game & family',()=>write(true),'export-both','One private file with your world, family profiles, notes, ideas and tasks.'],
+      ['Save game only',()=>write(),'export-game','Includes your journal and pictures. Keep the file private.'],
       ['Load from a file',()=>native?.importBackup?native.importBackup():$('#backup-file').click(),'import-game','Choose a file to preview first.'],
       undo&&['Undo last load',()=>confirmUndo(),'undo-load','Available until you close the game.'],
       ['Save on this device','save-world','shelves','Keep up to three copies of your story.']],'transfer');
@@ -222385,13 +222716,14 @@ window.FarmSave=(()=>{
     for(let i=0;i<s.length;i++)n=(Math.imul(n,31)+s.charCodeAt(i))>>>0;
     return n;
   }
-  function write(){
+  function write(both=false){
     if(!canUse())return;
     try{
       const p=FarmLife.profile,k=keys(p),book=portableBook();
       const get=id=>JSON.parse(localStorage.getItem(k[id])||'null');
       const data={at:new Date().toISOString(),role:FarmLife.role,story:!!p.story,point:point(),
         book,friends:get('friends'),career:get('career'),mail:get('mail'),bed:FarmNight.bedState(),farm:supplies(state.farm)};
+      if(both)data.family=state;
       const json=JSON.stringify({ancestralGame:1,data,check:check(data)});
       if(!fits(json))return toast('This game exceeds the 2 MB file limit. Use a local shelf for now.');
       if(native?.exportBackup)return native.exportBackup(json);
@@ -222423,9 +222755,14 @@ window.FarmSave=(()=>{
   function receive(file){
     if(!canUse()||!valid(file))return toast('Choose an intact Ancestral game file. Nothing was changed.');
     const d=file.data,name=FarmLife.names[d.role]||'Your farm';
-    show('Load this game?',text(name+' · '+new Date(d.at).toLocaleString()+'\n'+(d.book.journal||[]).length+' journal entries · Luna at '+(d.book.age||3))+
+    let family;
+    if(Object.hasOwn(d,'family')){
+      try{family=normalize(d.family);}catch{return toast('Invalid family data. Nothing was changed.');}
+    }
+    show(family?'Restore game & family?':'Load this game?',text(name+' · '+new Date(d.at).toLocaleString()+'\n'+(d.book.journal||[]).length+' journal entries · Luna at '+(d.book.age||3))+
+      (family?text('Also replaces family profiles, private notes, ideas and tasks with the copy for '+family.profile.name+' ('+family.members.length+' family members).'):'')+
       fine('This replaces your saved game on this device. You can undo it until you close the game. Only load files you trust.'),[
-      ['Load game',()=>load(d),'confirm-load'],['Cancel',cancel,'cancel-load']],'transfer-confirm');
+      ['Load game',()=>load(d,family),'confirm-load'],['Cancel',cancel,'cancel-load']],'transfer-confirm');
   }
   function place(p){
     FarmDay.restoreClock(p);
@@ -222443,7 +222780,10 @@ window.FarmSave=(()=>{
     for(const [key,raw] of snapshot.entries)localStorage.removeItem(key);
     for(const [key,raw] of snapshot.entries)if(raw!==null)localStorage.setItem(key,raw);
     FarmNight.resumeBed(snapshot.bed);
-    updateFarm(snapshot.farm);
+    if(snapshot.family){
+      state=snapshot.family;
+      if(!save())throw Error('Family storage unavailable');
+    }else updateFarm(snapshot.farm);
     place(snapshot.point);
   }
   function updateFarm(next){
@@ -222457,21 +222797,24 @@ window.FarmSave=(()=>{
     return {entries:keyList.map(k=>[k,localStorage.getItem(k)]),farm:supplies(state.farm),
       point:FarmDay.position(),bed:FarmNight.bedState()};
   }
-  function transaction(keyList,run,success){
+  function transaction(keyList,run,success,both=false){
     if(!canUse())return;
     let prior;
     try{
-      prior=capture(keyList);run();success(prior);
+      prior=capture(keyList);
+      if(both)prior.family=structuredClone(state);
+      run();success(prior);
     }catch{
       try{if(prior)restore(prior);}
       catch{return toast('Storage is full. Check device storage before loading again.');}
       toast('Couldn’t load that game. Kept the previous journey.');
     }
   }
-  function load(d){
+  function load(d,family){
     // A fresh install can play a named role without creating a real contact.
-    const role=d.role&&(d.story||FarmDay.role(state.profile)!==d.role)?d.role:'';
-    const k=keys(role?Homestead.actor(role):state.profile);
+    const profile=family?.profile||state.profile;
+    const role=d.role&&(d.story||FarmDay.role(profile)!==d.role)?d.role:'';
+    const k=keys(role?Homestead.actor(role):profile);
     transaction([...Object.values(k),Homestead.storyKey],()=>{
       for(const [id,key] of Object.entries(k)){
         if(d[id]===null)localStorage.removeItem(key);
@@ -222480,17 +222823,21 @@ window.FarmSave=(()=>{
       if(role)localStorage.setItem(Homestead.storyKey,'file:'+role);
       else localStorage.removeItem(Homestead.storyKey);
       FarmNight.resumeBed(d.bed);
+      if(family){
+        state=family;
+        if(!save())throw Error('Family storage unavailable');
+      }
       updateFarm(supplies({version:1,...d.farm}));
       place(d.point);
-    },prior=>{undo=prior;toast('Game loaded. Undo is on the save page.');});
+    },prior=>{undo=prior;toast('Game loaded. Undo is on the save page.');},!!family);
   }
   function confirmUndo(){
     show('Undo the last load?',text('You’ll lose any progress since you loaded this game.'),[
-      ['Undo load',()=>transaction(undo.entries.map(([k])=>k),()=>restore(undo),()=>{undo=null;toast('Previous game restored.');}),'confirm-undo'],
+      ['Undo load',()=>transaction(undo.entries.map(([k])=>k),()=>restore(undo),()=>{undo=null;toast('Previous game restored.');},!!undo.family),'confirm-undo'],
       ['Cancel',cancel,'cancel']],'transfer-confirm');
   }
   FarmLife.register({transfer:menu});
-  return {menu,receive};
+  return {menu,receive,combined:()=>write(true)};
 })();
 
 ;
@@ -223288,7 +223635,7 @@ window.FarmIcons=(()=>{
 window.FarmKit=(()=>{
   const {words}=FarmGrug;
   const tabs={settings:'Settings',family:'Family',bag:'Bag',journal:'Discoveries',degrees:'Degrees',audio:'Sound',system:'System'};
-  const choices={text:['quick','slow','instant'],belt:['full','small'],beltRows:['1','2','3'],pad:['right','left'],glasses:FarmGlasses.modes,angryGuide:['off','on']};
+  const choices={text:['quick','slow','instant'],belt:['full','small'],beltRows:['1','2','3'],pad:['right','left'],size:['regular','small','large'],glasses:FarmGlasses.modes,angryGuide:['off','on']};
   const dates=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const schools=[
     {id:'boone',award:'Bachelor’s degree',where:'Appalachian State University',place:'Boone',at:20090531,date:'May 2009',color:'#bb7430'},
@@ -223311,7 +223658,10 @@ window.FarmKit=(()=>{
   // degree eligibility, but does not erase a stamp from another visit.
   function applyPad(){
     const controls=document.querySelector('.farm-deck');
-    if(controls)controls.classList.toggle('kit-left',option('pad')==='left');
+    if(controls){
+      controls.classList.toggle('kit-left',option('pad')==='left');
+      if(controls.dataset.size!==option('size'))controls.dataset.size=option('size');
+    }
   }
   function record(area,t){
     applyPad();
@@ -223524,7 +223874,7 @@ window.FarmKit=(()=>{
         if(current()===v)return;
         change(v);refresh();
         if(k==='belt')FarmYard.preference();
-        if(k==='pad')applyPad();
+        if(k==='pad'||k==='size')applyPad();
       },labels[v]||v[0].toUpperCase()+v.slice(1));
       if(k==='glasses')btn.prepend(FarmGlasses.preview(v));
       btn.dataset.option=k;btn.dataset.value=v;group.append(btn);
@@ -223580,6 +223930,7 @@ window.FarmKit=(()=>{
   function controlRows(panel){
     switcher(panel,'text',words('How fast words appear','Dialogue speed'),'speech',['slow','quick','instant']);
     beltRows(panel);
+    switcher(panel,'size','D-pad & buttons','pad',['small','regular','large']);
     if(canGuide())switcher(panel,'angryGuide',words('Show aim in fling games','Angry BTS & Family Fling · Aim guide'),'aim',choices.angryGuide);
     switcher(panel,'glasses',words('Spot robots','They Live glasses'),'glasses',choices.glasses);
     const glasses=panel.lastElementChild;
@@ -223599,7 +223950,7 @@ window.FarmKit=(()=>{
     update.refresh=showUpdate;
     showUpdate();panel.append(update);
     const mode=el('label','kit-grug');
-    mode.innerHTML='<input id="kit-grug" type="checkbox"> Grug <small></small>';
+    mode.innerHTML='<input id="kit-grug" type="checkbox"> Grug · Talk simple <small></small>';
     mode.lastChild.textContent=words('Simple words everywhere','Use plain language across Ancestral');
     panel.append(mode);
     FarmGrug.bind(mode.firstChild,()=>{
@@ -223607,6 +223958,7 @@ window.FarmKit=(()=>{
       settings(panel,t);
       panel.querySelector('#kit-grug').focus({preventScroll:true});
     });
+    panel.append(action('Device settings',()=>FarmSystem.open(),'device','system'));
     if(!FarmLife.visiting)postcard(panel,t);
     actions(panel,action(words('How to play','Controls'),()=>Homestead.controls(),'guide','pad'),
       !window.FarmNameless?.active&&action(words('Old messages','Message history'),()=>FarmMail.open(),'mail','mail'));
@@ -223696,8 +224048,8 @@ window.FarmKit=(()=>{
         action('Update All',()=>FarmUpdates.open(),'updates','star'));
       return;
     }
-    panel.append(action(words('System','System settings'),()=>FarmSystem.open(),'system','system'));
-    actions(panel,action('Updates',()=>FarmUpdates.open(),'updates','star'),
+    panel.append(action('Device settings',()=>FarmSystem.open(),'system','system'));
+    actions(panel,action('Update All',()=>FarmUpdates.open(),'updates','star'),
       !FarmLife.visiting&&action(words('Save or open','Save / load'),()=>FarmSave.menu(),'save-file','journal'));
     updateWifiRow(panel);
     if(!FarmLife.visiting)panel.append(action('Home & projects',()=>FarmAdmin.open('home'),'admin','family'));
@@ -229967,16 +230319,30 @@ window.FarmSanDiego=(()=>{
       b.onclick=()=>find(key,from);
     }
   }
-  function speak(line,root){
+  const animals={
+    bunny:['Rabbit','兔子'],puppy:['Puppy','小狗'],kitty:['Kitten','小猫'],piglet:['Piglet','小猪'],
+    elephant:['Elephant','大象'],panda:['Red panda','小熊猫'],giraffe:['Giraffe','长颈鹿'],
+    rhino:['Rhinoceros','犀牛'],fox:['Fox','狐狸']
+  };
+  const species={peppa:'piglet',george:'piglet',bluey:'puppy',bingo:'puppy',judy:'bunny',nick:'fox'};
+  function speak(line,root,mandarin=''){
     const spoken=line.replace(' (象)','').replaceAll('Xiang','Shyahng');
-    const quiet=()=>{root.querySelector('.zoo-voice').textContent='No English voice is available on this device.';};
-    if(window.AncestralNative?.speakZoo)return AncestralNative.speakZoo(spoken);
-    const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^en\b/i.test(v.lang));
-    if(!voice||!window.SpeechSynthesisUtterance)return quiet();
-    const msg=new SpeechSynthesisUtterance(spoken);
-    msg.voice=voice;msg.lang=voice.lang;msg.rate=.88;
-    msg.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))quiet();};
-    speechSynthesis.cancel();speechSynthesis.speak(msg);
+    const status=root.querySelector('.zoo-voice');
+    status.textContent='';
+    if(window.AncestralNative?.speakZoo)return AncestralNative.speakZoo(spoken+(mandarin?' · '+mandarin:''));
+    const voices=window.speechSynthesis?.getVoices()||[];
+    window.speechSynthesis?.cancel();
+    function say(words,lang,pattern){
+      const voice=voices.find(v=>v.localService&&pattern.test(v.lang));
+      const quiet=()=>{status.textContent='No offline '+lang+' voice is available on this device.';};
+      if(!voice||!window.SpeechSynthesisUtterance)return quiet();
+      const msg=new SpeechSynthesisUtterance(words);
+      msg.voice=voice;msg.lang=voice.lang;msg.rate=.88;
+      msg.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))quiet();};
+      speechSynthesis.speak(msg);
+    }
+    say(spoken,'English',/^en\b/i);
+    if(mandarin)say(mandarin,'Mandarin',/^(?:zh(?:[-_]Hans)?[-_]CN|cmn|zh[-_]Hans|zh$)/i);
   }
   function use(o){
     if(o.id==='book')return book(o.sanDiego);
@@ -229984,6 +230350,7 @@ window.FarmSanDiego=(()=>{
     const entry=o.sanDiego===park?safari[key]:null;
     const alias=entry?'Also known in some circles as a '+entry.alias+'.':'';
     const hello=entry?entry.hello:greeting;
+    const [english,mandarin]=animals[species[key]||key];
     if(!seen.includes(key)){
       seen.push(key);set('zooStamps',seen);
       if(seen.length===keys.length)FarmLife.event('san-diego-stamps','Luna’s stamp book is full. Fifteen friends at the zoo!');
@@ -229999,12 +230366,14 @@ window.FarmSanDiego=(()=>{
     // Warm up the list on browsers that enumerate installed voices asynchronously.
     if(!window.AncestralNative?.speakZoo)window.speechSynthesis?.getVoices();
     const root=show(o.label,'<button type="button" class="zoo-play" aria-label="'+escAttr(action)+'">'+canvas(158,79,o.label)+'</button>'+
+      '<button type="button" class="zoo-name" aria-label="Hear '+english+' in English and Mandarin">▶ '+english+' · <span lang="zh-CN">'+mandarin+'</span></button>'+
       (entry?'<p class="zoo-alias">'+esc(alias)+'</p>':'')+
       '<p class="zoo-line" aria-live="polite">'+esc(hello)+'</p><small class="zoo-voice" role="status"></small>',[
-        [action,play,'play'],['Listen',()=>speak(entry?alias+' '+hello:hello,root),'listen'],
+        [action,play,'play'],['Listen',()=>speak((!beat&&entry?alias+' ':'')+root.querySelector('.zoo-line').textContent,root),'listen'],
         ['★ Stamps '+seen.length+'/'+keys.length,()=>book(o.sanDiego),'book'],['Back to the trail',closeModal,'leave']
       ],'zoo');
     root.querySelector('.zoo-play').onclick=play;
+    root.querySelector('.zoo-name').onclick=()=>speak(english,root,mandarin);
     const draw=FarmSanDiegoArt.portrait(key,o.sanDiego);
     animate(root,(brush,n,d)=>{frame=n;draw(d,brush,n,beat,n-start);},75);
   }
@@ -237559,15 +237928,17 @@ window.FarmTowns=(()=>{
   paths('escondido-house','escondido-low');
   const routable=k=>k==='nhrmc'||k==='wrightsville'||k==='teeter'||k==='neighbor-street'||parent.has(k)||window.FarmSchoolDays?.ids.includes(k)||
     all.some(c=>c.left===k||c.right===k)||k==='parents';
-  let guiding='',stop='',steps=[];
-  function guide(id,place='',title=''){
+  let guiding='',stop='',steps=[],target='',routeName='';
+  function guide(id,place='',title='',goal=''){
     if(modal.open)closeModal();
     const c=city(id);
     guiding=c?.id||'';stop=has(place)||routable(place)&&cityFor(place)===id?place:'';
+    target=stop&&goal;
     steps=[];
     for(let k=stop;k;k=parent.get(k))steps.unshift(k);
     const first=route(here().id,guiding)[0];
     const destination=stop&&title||c?.name;
+    routeName=destination;
     const message=here().id==='pyongyang'?(first?'압록강을 건너 장춘으로':destination+' 방면'):
       first?'Walk '+first.abbr+' to '+first.to.name:'On foot to '+destination;
     FarmGame.note(c?message:'Map folded.',3);
@@ -237577,6 +237948,7 @@ window.FarmTowns=(()=>{
     k=k||'outside';
     const local=here().id===guiding;
     if(local&&(stop?k===stop:k==='crossroads')){
+      if(target)return targets.find(t=>t.kind==='look'&&t.id===target);
       guiding='';stop='';steps=[];return null;
     }
     const byId=id=>targets.find(t=>t.id===id);
@@ -237592,7 +237964,7 @@ window.FarmTowns=(()=>{
       if(direct)return direct;
     }
     if(k.startsWith('nhrmc-'))return byId('nhrmc-elevator');
-    if(k==='airport')return byId('exit');
+    if(k==='airport')return (local&&toward(stop))||byId('exit');
     if(k==='town-walk')return byId(local&&stop==='airport'?'exit':'town');
     if(k==='crossroads'){
       if(local&&has(stop))return byId('airport');
@@ -237728,6 +238100,8 @@ window.FarmTowns=(()=>{
     ];
   }
   return {all,here,has,report,bearing,route,cityFor,routable,waypoint,walk,airport,arrive,coach,guide,compass,gate,addRoad,use,make,locals:()=>[],holiday,vacation,sitters,
+    reached:(place,t)=>{if(target&&stop===place&&t.id===target){guiding=stop=target='';steps=[];}},
+    routeName:()=>guiding&&routeName,
     scheduledHoliday,liveHoliday,flightDay,get guiding(){return guiding;},get key(){return here().id;}};
 })();
 
@@ -237890,7 +238264,7 @@ window.FarmGlobe=(()=>{
     const city=FarmTowns.here(),target=pick(id);
     const s={globe,target,lon:target.lon,lat:target.lat,radius};
     const selected=()=>id===s.target.id?place:null;
-    const navigate=()=>FarmTowns.guide(s.target.id,selected()?.id,selected()?.title);
+    const navigate=()=>FarmTowns.guide(s.target.id,selected()?.id,selected()?.title,selected()?.target);
     const root=show(globe?'Earth':'Map',
       '<div class="geo"><nav><button type="button" data-geo="local">Pocket map · Search</button>'+
       '<button type="button" data-geo="switch">'+(globe?'US map':'Earth')+'</button></nav>'+
@@ -238075,10 +238449,14 @@ window.FarmGlobe=(()=>{
       const dest=FarmTowns.key===town.id&&FarmOverworld.localRides().stops.find(s=>s.id===stop().id);
       closeModal();
       if(!dest)return toast('This stop is no longer available.');
-      if(FarmTowns.guiding)FarmTowns.guide('');
       dest.go();
       // A ticket can get you to the gate. Boarding still needs your tap there.
-      if(toGate&&FarmGame.inspect().area==='airport')FarmGame.walkTo({kind:'look',id:'board'});
+      const next=()=>{if(toGate&&FarmGame.inspect().area==='airport')FarmGame.walkTo({kind:'look',id:'board'});};
+      if(!FarmTowns.guiding||modal.open)return next();
+      FarmPage.show('Keep walking directions?',FarmPage.fine('From '+dest.name+' to '+FarmTowns.routeName()),[
+        ['Keep the route',()=>{closeModal();next();},'keep-route'],
+        ['Stop directions',()=>{FarmTowns.guide('');next();},'stop-route']
+      ],'directions');
     }
     function depart(){
       if(moving||still)return arrive();
@@ -239734,9 +240112,12 @@ window.FarmFlights=(()=>{
   function current(){
     const ticket=FarmLife.get('boardingPass',null);
     if(ticket?.from===origin().id&&city(ticket.to)&&ticket.to!==ticket.from&&ticket.date===day())return ticket;
-    return null;
+    return plans().find(ready)||null;
   }
-  const ready=t=>t.from===origin().id&&t.date===day();
+  // A real boarding day belongs to the departure airport. A replay
+  // still uses the date explicitly chosen in Space Time.
+  const gateDay=t=>t?.calendar&&!FarmDay.time().preview?flightDate({begin:FarmWorld.instant()},t.from):day();
+  const ready=t=>t.from===origin().id&&t.date===gateDay(t);
   const ground=t=>city(t.from).code===city(t.to).code;
   const service=t=>t.to==='boone'?'Mountain coach':'Coastal shuttle';
   function route(t){
@@ -239751,15 +240132,125 @@ window.FarmFlights=(()=>{
     return open(source);
   }
   const returned=(source,list)=>[source==='phone'?'Back to Flights':'Back to departures',()=>departures(source,list),'departures'];
+  // Only a confirmed airport pair and day enter the game save. The actual
+  // calendar rows and imported file never leave this screen or this device.
+  const canPlan=()=>!FarmLife.visiting&&!window.FarmNameless?.active;
+  const validPlan=t=>t?.calendar===true&&city(t.from)&&city(t.to)&&t.from!==t.to&&
+    typeof t.date==='string'&&/^\d{4}-\d\d-\d\d$/.test(t.date)&&!!FarmVoid.plan(t.date);
+  const plans=()=>{
+    const saved=FarmLife.get('flightPlans');
+    return canPlan()&&Array.isArray(saved)?saved.filter(validPlan):[];
+  };
+  const same=(t,s)=>t.from===s.from&&t.to===s.to&&t.date===s.date;
+  const without=t=>plans().filter(s=>!same(t,s));
+  function calendar(){
+    if(!canPlan())return;
+    const saved=plans(),native=window.NativeCapabilities?.request;
+    const root=FarmPage.show('Calendar flights',FarmPage.fine('Pick an event. Check the two airports and the day. Only the trip you save goes into the game.')+
+      '<input type="file" hidden accept=".ics,text/calendar"><small role="status" class="life-note"></small>',[
+      native&&['Read phone calendar',readPhone,'phone-calendar','Next 100 events within 12 months'],
+      ['Open a calendar file',()=>root.querySelector('input').click(),'calendar-file','.ics'],
+      ...saved.map((t,i)=>[route(t),()=>view(t,'phone',null),'planned-'+i,t.date+' · '+city(t.to).name])
+    ]);
+    const status=root.querySelector('[role=status]'),owner=FarmLife.profile;
+    const visible=()=>root.isConnected&&modal.open&&owner===FarmLife.profile&&canPlan();
+    function pick(events,truncated=false){
+      if(!visible())return;
+      const flights=events.filter(e=>e.title&&e.begin&&(/\b(?:flight|flying|fly|airlines?|airways?|airport|boarding|[A-Z]{2}\s?\d{2,4})\b|✈|航班/i.test(e.title)||airports(e).length>=2));
+      if(!flights.length){status.textContent=truncated?'No flights found in the first 100 events. Try a calendar file.':'No flights found. Try a calendar event with two airport codes or the word “flight”.';return;}
+      FarmPage.show('Pick a flight',FarmPage.fine('Check each leg separately. You can change the game airports.'),flights.slice(0,100).map((e,i)=>
+        [e.title.slice(0,160),()=>review(e),'choose-flight-'+i,flightDate(e,airports(e)[0]||origin().id)]));
+    }
+    function readPhone(){
+      const button=root.querySelector('[data-choice=phone-calendar]');
+      button.disabled=true;status.textContent='Reading the phone calendar…';
+      const token='flight_'+crypto.getRandomValues(new Uint32Array(2)).join('_');
+      const end=()=>{clearTimeout(timer);window.removeEventListener('native-capability',receive);button.disabled=false;};
+      const fail=()=>{end();if(visible())status.textContent='Couldn’t read the calendar. Try a calendar file.';};
+      function receive({detail}){
+        if(detail?.token!==token)return;
+        if(!Array.isArray(detail.value?.rows))return fail();
+        end();status.textContent='';
+        pick(detail.value.rows.map(([title,location,begin])=>({title,location,begin:Number(begin)})),detail.value.truncated);
+      }
+      const timer=setTimeout(fail,120000),now=Date.now();
+      window.addEventListener('native-capability',receive);
+      try{
+        NativeCapabilities.request(token,JSON.stringify({op:'query',uri:'content://com.android.calendar/instances/when/'+now+'/'+(now+366*86400000),
+          projection:['title','eventLocation','begin'],orderBy:{column:'begin'},limit:100}));
+      }catch{fail();}
+    }
+    root.querySelector('input').onchange=async e=>{
+      const file=e.target.files?.[0];e.target.value='';
+      if(!file)return;
+      if(file.size>5000000){status.textContent='Choose a calendar file smaller than 5 MB.';return;}
+      try{
+        const events=[];
+        for(const block of (await file.text()).replace(/\r?\n[ \t]/g,'').split(/BEGIN:VEVENT/i).slice(1)){
+          const fields=block.split(/END:VEVENT/i)[0];
+          const value=key=>fields.match(new RegExp('^'+key+'(?:;[^:\\r\\n]*)?:(.*)$','im'))?.[1]?.trim()||'';
+          const date=value('DTSTART').match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?$/);
+          if(!date||value('STATUS')==='CANCELLED')continue;
+          const civil=date[1]+'-'+date[2]+'-'+date[3];
+          const begin=date[7]?Date.parse(civil+'T'+date[4]+':'+date[5]+':00Z'):civil;
+          events.push({title:value('SUMMARY'),location:value('LOCATION'),begin});
+        }
+        pick(events);
+      }catch{if(visible())status.textContent='Couldn’t read this file. Choose an .ics calendar.';}
+    };
+  }
+  function airports(e){
+    const words=(e.title+' '+(e.location||'')).toLowerCase().replace(/[^a-z]+/g,' ').trim().split(' ');
+    const ids=[];
+    for(let i=0;i<words.length;i++){
+      const hit=FarmTowns.all.find(c=>c.name.toLowerCase()===words.slice(i,i+c.name.split(' ').length).join(' '))||
+        FarmTowns.all.find(c=>c.code.toLowerCase()===words[i]&&!['carlsbad','lajolla','escondido','boone'].includes(c.id));
+      if(hit&&!ids.includes(hit.id))ids.push(hit.id);
+    }
+    return ids;
+  }
+  function flightDate(e,id){
+    if(typeof e.begin==='string')return e.begin;
+    const parts=new Intl.DateTimeFormat('en-US',{timeZone:FarmWorld.zone(id),year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(e.begin);
+    return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
+  }
+  function review(e){
+    if(!canPlan())return;
+    const [start,finish]=airports(e),owner=FarmLife.profile;
+    const root=FarmPage.show('Check this flight',FarmPage.text(e.title.slice(0,160))+
+      '<div class="flight-plan"><label>From<select></select></label><label>To<select></select></label>'+
+      '<label>Departure day<input type="date" min="1900-01-01" max="2199-12-31"></label></div>'+
+      '<small role="status" class="life-note">Pick the closest game city for any missing airport.</small>',[
+        ['Save flight',save,'save-plan'],['Cancel',()=>FarmNavigation.pop(),'cancel']
+      ]);
+    const [from,to]=root.querySelectorAll('select'),date=root.querySelector('input');
+    for(const input of [from,to]){
+      input.add(new Option('Choose a city',''));
+      for(const c of [...FarmTowns.all].sort((a,b)=>a.name.localeCompare(b.name)))
+        if(c.id!=='boone')input.add(new Option(c.code+' · '+c.name,c.id));
+    }
+    from.value=finish?start:origin().id;
+    to.value=finish||(start!==from.value?start:'')||'';
+    from.onchange=()=>{date.value=flightDate(e,from.value||origin().id);};
+    from.onchange();
+    function save(){
+      if(!canPlan()||owner!==FarmLife.profile)return;
+      const t={calendar:true,from:from.value,to:to.value,date:date.value};
+      if(!validPlan(t)){root.querySelector('[role=status]').textContent='Pick two different cities and a date.';return;}
+      const flightPlans=[...without(t),t].sort((a,b)=>a.date.localeCompare(b.date));
+      if(FarmLife.merge({flightPlans})){FarmNavigation.replace();calendar();}
+    }
+  }
   function open(source='phone'){
     if(resume())return;
     const at=origin(),pass=current(),home=family(),{show,fine}=FarmPage;
     const saved=FarmLife.get('usedPasses',[]).filter(t=>city(t?.to)&&city(t?.from)&&t.date<=day());
     const last=saved[0],note=source==='phone'?'Board at '+at.code+' airport · Gate 1':'Gate 1 · beside the big window';
-    const list=show(source==='phone'?'Flights':source==='board'?'Gate 1':'Tickets',fine(at.name+' · '+day())+fine(note),[
+    const list=show(source==='phone'?'Flights':source==='board'?'Gate 1':'Tickets',fine(at.name+' · '+gateDay(pass))+fine(note),[
       pass&&[route(pass),()=>view(pass,source,list),'my-pass',city(pass.to).name],
       home&&[home.to==='austin'?'Austin connection':'Family trip · Jan 2',()=>view(home,source,list),'family-pass',route(home)],
       [pass?'Change my flight':'Book a flight',()=>choose(source,list),'book-flight',pass?'Replaces today’s ticket':'Free one-way ticket'],
+      source==='phone'&&canPlan()&&['Calendar flights',calendar,'calendar-flights','Pick a flight or see saved trips'],
       !pass&&last&&['Ticket stubs',()=>stubs(saved,source,list),'stubs',route(last)],
       !window.FarmNameless?.active&&source==='phone'&&window.FarmAirPass?.open&&['Flight wallet',()=>FarmAirPass.open(null,()=>departures(source,list)),'air-wallet','Recover an upgrade or check a receipt']
     ],'flights');
@@ -239808,7 +240299,7 @@ window.FarmFlights=(()=>{
         if(FarmLife.merge({boardingPass:t}))view(t,source,departures(source,list,true));
       },'buy-ticket',current()?'Replaces the ticket in your phone':''];
     }else if(!ready(t)){
-      action=['Keep ticket',closeModal,'not-yet',(t.date>day()?'Board Jan 2 in ':'Board in ')+city(t.from).name+' · '+city(t.from).code];
+      action=['Keep ticket',closeModal,'not-yet',(t.date>gateDay(t)?'Board '+(t.family?'Jan 2':t.date)+' in ':'Board in ')+city(t.from).name+' · '+city(t.from).code];
     }else if(source==='board'){
       action=['Board for '+to.name,()=>depart(t),'board-flight'];
     }else{
@@ -239823,7 +240314,9 @@ window.FarmFlights=(()=>{
     const root=FarmPage.show(buy?to.name:route(t),picture(t)+FarmPage.fine(info)+itinerary(t),[
       gate,action,
       buy?['Choose another city',()=>FarmNavigation.pop()||choose(source,list),'choose']:returned(source,list),
-      !buy&&!t.family&&['Cancel ticket',()=>{if(FarmLife.merge({boardingPass:null}))departures(source,list,true);},'cancel-pass']
+      !buy&&!t.family&&['Cancel ticket',()=>{
+        if(FarmLife.merge(t.calendar?{flightPlans:without(t)}:{boardingPass:null}))departures(source,list,true);
+      },'cancel-pass']
     ],'flights');
     print(root,t,false);
   }
@@ -239862,14 +240355,14 @@ window.FarmFlights=(()=>{
       (plan.via?' · Via '+plan.via:' · Direct'));
   }
   function valid(t){
-    const held=t.family?family():current();
+    const held=t.family?family():t.calendar?plans().find(s=>same(t,s)):current();
     return held?.from===t.from&&held.to===t.to&&ready(t)&&FarmGame.inspect().area==='airport';
   }
   const matches=t=>active()?.flightId===t.flightId;
   function land(t){
     if(t.flightId?!matches(t):!valid(t))return false;
     const usedPasses=[t,...FarmLife.get('usedPasses',[])].slice(0,32);
-    const finished=t.family?{familyFlightLeg:t.to==='charlotte'?1:2}:{boardingPass:null};
+    const finished=t.family?{familyFlightLeg:t.to==='charlotte'?1:2}:t.calendar?{flightPlans:without(t)}:{boardingPass:null};
     if(!FarmLife.merge({...finished,activeFlight:null,usedPasses}))return false;
     closeModal();
     if(t.family&&t.to==='austin')FarmGame.goHome();
@@ -240149,7 +240642,7 @@ window.FarmFlights=(()=>{
         for(let i=0;i<3;i++)p.rect(109+10*i,72,2,1,i===Math.floor(clock*3)%3?cream:orange);
       }};
   }
-  return {map,open,use,has,resume,family,schedule};
+  return {map,open,use,has,resume,family,schedule,calendar};
 })();
 
 ;
@@ -246156,7 +246649,16 @@ window.FarmFieldGuides=(()=>{
     title.prepend(icon(app));
     const short={...Object.fromEntries(FarmTowns.all.map(t=>[t.id,t.name])),pyongyang:'Pyongyang',
       'alumni-gw':'Washington, DC','alumni-miami':'Coral Gables','alumni-hopkins':'Baltimore'};
-    for(const id of ids)place.add(new Option(short[id]||labels[id].split(' · ')[0],id));
+    const {townFinds={},finds={}}=FarmLife.get('yard',{});
+    // Earlier fish records included the town, but earlier wood and rock
+    // records have no location. Never award one of those to every town.
+    const found=(id,name)=>!!townFinds[id+'/'+app+'/'+name]||app==='fish'&&
+      Object.keys(waters).some(k=>finds[(FarmTowns.all.find(c=>c.id===id)?.name||labels[id])+' · '+k+' · '+name]>0);
+    for(const {id,rows} of entries){
+      const species=[...new Set(rows.flatMap(([,items])=>items.map(i=>i.name)))];
+      const tally=species.filter(name=>found(id,name)).length;
+      place.add(new Option((short[id]||labels[id].split(' · ')[0])+' · '+tally+'/'+species.length,id));
+    }
     place.value=home;query.placeholder=examples[app];
     const read=pair=>grug.checked?pair[1].split('|').join('\n\n'):pair[0];
     const prose=pair=>el('p','field-prose',read(pair));
@@ -246170,6 +246672,10 @@ window.FarmFieldGuides=(()=>{
         for(const item of items){
           const row=el('li','field-specimen',item.name);
           row.dataset.name=item.name;
+          if(found(place.value,item.name)){
+            row.dataset.found='true';
+            row.append(el('b','field-found','✓ Found'));
+          }
           if(item.color)row.style.setProperty('--swatch',item.color);
           if(item.mohs){
             const n=el('span','field-rank',String(item.mohs));
@@ -246253,158 +246759,158 @@ window.FarmFieldGuides=(()=>{
 window.FarmCloudflareBook=()=>({
   guide:[
     {
-      title:['One carrot, two phones','One carrot. Two phones.'],
+      title:['One carrot, two phones','Who gets the last carrot?'],
       body:[
         ['Luna and Mei pick the last carrot at the same instant. Both phones show a carrot. Who gets to keep it?',
-         'One carrot left. Luna tap. Mei tap. Both phones say “mine.” Grug count two carrots. Grug grew one.'],
+         'Luna and Mei tap the last carrot at the same time. Both phones say they picked it. How did one carrot turn into two?'],
         ['On one Linux box, keep the garden in SQLite. Let each player try the same change. Award the carrot only to the player whose statement actually changed a row.',
-         'One Linux box. One SQLite file. Ask box to take carrot only if carrot still there. Give carrot to person who changed row.'],
+         'Keep the garden in one SQLite file on a Linux computer. Tell it to pick the carrot only if it’s still there. Give it to the player who changed the row.'],
         ['<pre>UPDATE garden SET carrots = 0\nWHERE plot = 7 AND carrots = 1</pre>'],
         ['Now give each phone its own copy of the garden and try that perfectly good statement again.',
-         'Grug want faster game. Give each phone own copy of garden. Same good code. Try again.'],
+         'Now try the same code with a copy of the garden on each phone. Tap both buttons below and count the carrots.'],
         ['<div data-cf-race></div>'],
         ['The crucial invention is a way to give a piece of the world a name and route every decision about it to one place. You can still let a thousand other gardens run independently.',
-         'Give garden a name. Send both hands to same garden keeper. Next garden can have own keeper.'],
+         'Give each garden a name. Send everyone who taps that garden to the same place to check what’s left. Other gardens can keep working on their own.'],
         ['Cloudflare calls that named coordinator a <strong>Durable Object</strong>. Its private storage can survive a restart. Its variables can disappear. The conditional update still matters. If you record an inventory too, change both records in one transaction.',
-         'Cloudflare name for keeper is <strong>Durable Object</strong>. Memory go away when keeper sleep. Saved garden stay. Still need one careful update. If bag lives here too, move carrot from dirt to bag in one transaction.'],
+         'Cloudflare calls that place a <strong>Durable Object</strong>. After a restart, it still has the garden it saved to disk. It can lose anything it kept only in memory. Check the row before picking. If it also keeps the bag, take the carrot and put it in the bag in one transaction. That way, both changes stick or neither does.'],
         ['Already running one server with one database? You solved this with one SQL statement. Keep it. The extra machinery earns its keep when you want someone else to locate, start and reconnect those keepers.',
-         'Already have one box with one good database? Stop there. Complexity bad. Hire keeper service when Grug tired of finding, starting and reconnecting keepers.'],
-        ['<button type="button" data-cf-index>Look up a term or a problem</button>', '<button type="button" data-cf-index>Find weird word</button>']
+         'One computer and one database already do this job. Keep them if they work for you. The service helps when you want someone else to start the right garden and connect players to it.'],
+        ['<button type="button" data-cf-index>Look up a term or a problem</button>', '<button type="button" data-cf-index>Look up a word or a problem</button>']
       ],ids:[19,16,20]
     },
     {
-      title:['1. Serve a file or run code?','1. File or tiny program?'],
+      title:['1. Serve a file or run code?','1. Does everyone get the same thing?'],
       body:[
         ['Everyone gets the same drawing of a carrot. Everyone gets a different inventory. Can the server do less work on the first request?',
-         'Same carrot picture for all. Different bag for each player. Why run bag code for picture?'],
+         'Everyone sees the same picture of a carrot. Each player has a different bag. Which one needs a program to decide what to send?'],
         ['Tell nginx to read <code>/var/www/carrot.png</code>. Send <code>/bag</code> to a program that checks the player and reads their inventory.',
-         'nginx hand out carrot.png from /var/www. For /bag, run program. Check player. Read bag.'],
+         'Let nginx send the file <code>/var/www/carrot.png</code>. For <code>/bag</code>, run a program that checks who’s asking and looks inside that player’s bag.'],
         ['Now imagine renting only the interesting part of that machine. Give the host a directory and a function. Let it accept connections and hand you a request only when a file alone cannot answer it.',
-         'Grug give host folder and one function. Host handle sockets. File enough? Send file. Need answer? Call function.'],
+         'Give the host a folder and a function. The host answers the phone, so to speak. If it finds the public file, it sends it. If it needs your code to answer, it calls your function.'],
         ['<pre>fetch(request, env) {\n  return readBag(request, env.DB)\n}</pre>'],
         ['That directory is <strong>Workers Static Assets</strong>. The function is a <strong>Worker</strong> entry point. <code>readBag</code> is your code. The host hands it a database handle through a <strong>binding</strong> named DB. A plain setting like a town name can be a <code>vars</code> value.',
-         'Folder called <strong>Workers Static Assets</strong>. Program called <strong>Worker</strong>. Grug write readBag. Host hand it database through <strong>binding</strong> called DB. Town name just text. Put in vars.'],
+         'Cloudflare calls the files <strong>Workers Static Assets</strong>. A <strong>Worker</strong> runs the function. You write <code>readBag</code>. A <strong>binding</strong> called DB lets it use your database. For a simple setting like the town name, use <code>vars</code>.'],
         ['Two requests can reach different copies of the function. Would an inventory stored in a global variable survive that trip?',
-         'Next request might find different copy of function. Where bag go if Grug kept bag in global variable?']
+         'A different copy of the program might get the next request. Can it see the bag if you left it in a variable in the first copy?']
       ],ids:[0,1,2,3,4,5,6,7,24,25]
     },
     {
-      title:['2. What must survive?','2. Box die. What stay?'],
+      title:['2. What must survive?','2. What do we need to save?'],
       body:[
         ['Mark records a riff. A week later you want all his takes in date order. Which part of that request should have to read ten gigabytes of audio?',
-         'Mark play riff forty times. Grug want list by date. Must Grug listen to all forty again?'],
+         'Mark recorded the same guitar riff 40 times. How can you find yesterday’s take without opening all 40 files?'],
         ['On Linux, save each recording under a unique filename. Put the filename, musician and time in an SQLite table. Sort the rows, then open only the take Mark taps.',
-         'Save sound in file. Write name, player and time in SQLite. Sort little rows. Open one big file.'],
+         'Save each recording in a file. Put its name, the player and the time in a SQLite row. Sort the rows by date and open just the file you want.'],
         ['Give another machine the same two powers. It needs to fetch bytes by name and answer questions about rows. It can do both without mounting your disk.',
-         'Second box need two tricks. Get big sound by name. Find little rows by question. No need share whole disk.'],
+         'A second computer needs two things. It has to find recordings by name and look up rows by date. It can do both without sharing the whole disk.'],
         ['<strong>R2</strong> holds named objects. <strong>D1</strong> runs SQL over rows. You could keep the object key in a D1 column. If the upload succeeds but the row insert fails, decide how you will find the orphan.',
-         '<strong>R2</strong> keep sound by name. <strong>D1</strong> answer SQL questions. Write sound name in row. Sound saved but row failed? Grug need way find lonely sound.'],
+         '<strong>R2</strong> keeps files under names you choose. <strong>D1</strong> answers questions you write in SQL. Save the recording’s name in a row. If the file saves but the row doesn’t, how will you find that file later?'],
         ['Suppose the song list is public and changes weekly. Keeping a nearby copy starts to make sense. <strong>KV</strong> caches values by key. The <strong>Cache API</strong> stores HTTP responses locally. Would you trust yesterday’s list of unpicked carrots?',
-         'Public song list change once a week. Keep nearby copy. <strong>KV</strong> remember value by name. <strong>Cache API</strong> remember whole web reply here. Old song list fine. Old carrot count make extra carrot.']
+         'A public song list changes once a week. Keep copies near listeners. <strong>KV</strong> looks up a value by name. The <strong>Cache API</strong> stores a whole web reply nearby. An old song list can wait. An old carrot count can give away the same carrot twice.']
       ],ids:[11,12,13,14,15,17,18]
     },
     {
-      title:['3. How can Mei see you walk?','3. Mei see Grug walk'],
+      title:['3. How can Mei see you walk?','3. How does Mei know you moved?'],
       body:[
         ['Move one square. How does Mei’s phone find out? It could keep asking “Did Jason move?” It would need to keep asking while you stand perfectly still.',
-         'Grug move one tile. How Mei know? Phone ask “Grug move yet?” Ask again. Ask again. Grug asleep.'],
+         'You take a step. How does Mei’s phone find out? It could keep asking “Did you move?” all night, even while you sleep.'],
         ['On Linux, leave a connection open for each player. Call <code>epoll_wait()</code> to sleep until a socket has something to say. When a position arrives, send it to the other players who can see it.',
-         'Keep socket for each player. epoll_wait() let Linux nap. Footstep wake it. Tell nearby friends.'],
+         'Keep one connection open for each player. On Linux, <code>epoll_wait()</code> lets the program wait until something happens. When you step, it tells the players nearby.'],
         ['Now spread those connections across many machines. If your socket is in one process and Mei’s in another, an array of local sockets is suddenly half a room. Give the room a name and bring both ends together.',
-         'Two boxes now. Grug socket on one. Mei socket on other. Each box think player alone. Send both to same named room.'],
+         'Now your phone talks to one computer and Mei’s talks to another. Each sees only one player. Give the room a name and send both phones to that room.'],
         ['In Ancestral the <strong>Worker</strong> picks the room. In the family case its lookup reduces to this line.',
-         'In Ancestral, <strong>Worker</strong> pick room. For family, line boil down to this.'],
+         'In Ancestral, a <strong>Worker</strong> picks a room for your family. Here’s the important line.'],
         ['<pre>env.ANCESTRAL_PORCH\n  .getByName("family:v1")\n  .fetch(request)</pre>'],
         ['The result of <code>getByName</code> is a handle to one <strong>Durable Object</strong>. A <strong>WebSocket</strong> gives each phone a two-way connection to it. Knowing the room’s name still leaves you outside. The game checks membership and issues a short-lived ticket.',
-         'getByName give handle to one <strong>Durable Object</strong>. <strong>WebSocket</strong> let each phone talk both ways. Room name easy to guess. Game check who you are and give short-lived ticket.'],
+         '<code>getByName</code> finds the room’s <strong>Durable Object</strong>. A <strong>WebSocket</strong> lets each phone send and receive messages. Anyone could guess the room’s name, so the game checks who you are and gives you a ticket that expires soon.'],
         ['<div data-cf-diagram></div>'],
         ['The motion channel checks the place, game day and access before forwarding a position. It can skip stale steps. Your phone smooths the movement between updates. Saving a family idea is a different operation that writes to persistent storage.',
-         'Same place? Same game day? Allowed here? Send step. Miss one? Next step coming. Phone smooth out walk. Family idea different. Save that one to disk.'],
+         'The room checks who’s allowed to see you on this day and in this place. It sends them your step. If a step gets lost, the next one helps the phone fill in the walk. A family idea is different. Save that one to disk.'],
         ['If the socket drops, the game can fall back to ordinary requests. The motion relay uses <code>accept()</code>. Hibernating idle connections would require a different API and a way to rebuild the room’s in-memory state.',
-         'Socket break? Phones ask again. Game use accept(). Want room sleep with sockets still open? Need hibernation API and way to put room back together.']
+         'When a connection breaks, the phone tries again. Ancestral uses <code>accept()</code>. To let the room sleep while the connections stay open, use the hibernation API and save enough to rebuild the room when it wakes up.']
       ],ids:[21,22,23]
     },
     {
-      title:['4. The recording outlives the request','4. Song long. Phone leave.'],
+      title:['4. The recording outlives the request','4. Can Mark put his phone away?'],
       body:[
         ['Mark uploads a take, then puts his phone in his pocket. The server needs a minute to transcribe it. What needs to happen before you can honestly say “received”?',
-         'Mark send song. Put phone away. Notes take minute. When Grug allowed say “got it”?'],
+         'Mark sends a song. Turning it into sheet music takes a minute. How soon can you tell him you’ve got it?'],
         ['Save the audio. Write its ID to a spool directory. A daemon claims one file at a time, makes the score and records the result. You can acknowledge the upload as soon as both the audio and the job are safe.',
-         'Save sound. Write job file in spool. Little daemon take file and make notes. Once sound and job both safe, tell Mark.'],
+         'Save the sound file and put a job file in a waiting folder. Once both are safe, tell Mark he can go. A program running in the background picks up the job and writes the notes.'],
         ['What if the daemon finishes the score and dies before crossing the job off the list? Trying twice beats losing the song, provided both tries write the same score under the same ID.',
-         'Daemon finish. Daemon die before checkmark. New daemon try again. Same song ID, same score. No twin score.'],
+         'Suppose the program finishes and crashes before it marks the job done. When it tries again, use the same song ID to write the same score. Mark still gets one copy.'],
         ['<strong>Queues</strong> provides that persistent job list and delivery retries. <strong>R2 event notifications</strong> can put the job there when a file arrives. A <strong>Workflow</strong> earns its keep if the next step must wait three days for Mark to approve a correction.',
-         '<strong>Queues</strong> keep job list and retry. <strong>R2 event notifications</strong> add job when sound arrive. Wait three days for Mark to fix one note? <strong>Workflows</strong> remember which step done.']
+         '<strong>Queues</strong> keeps the list of jobs and can try again. <strong>R2 event notifications</strong> can add a job when a song arrives. If Mark takes three days to fix a note, <strong>Workflows</strong> remembers where you stopped.']
       ],ids:[28,29,30,31,32,33,34,35,36]
     },
     {
-      title:['5. Who answers the door?','5. Who answer knock?'],
+      title:['5. Who answers the door?','5. Can a friend hear a song at your house?'],
       body:[
         ['A friend wants a song from a machine in your house. First they need an address. Then a request has to get through the router. Then somebody has to check whether the friend can have the song.',
-         'Friend want song on Grug computer. Where house? How get through door? Friend allowed song? Three questions already.'],
+         'A friend wants a song on your home computer. How do they find it? How do they reach it? How do you decide whether to let them listen?'],
         ['You might publish a DNS record, put nginx on a public server and run <code>ssh -R</code> from home to forward a port back to your machine. Put a login check in front of that port.',
-         'Publish address in DNS. Put nginx outside. Home machine call out with ssh -R so requests can follow line back in. Check friend at door.'],
+         'Put the address in DNS. Let nginx take requests. Your home computer can call out with <code>ssh -R</code> so requests can come back through that connection. Check who’s asking before you send the song.'],
         ['Could the same public network that answers the name also receive the request, check the visitor and forward it along a connection you opened from inside?',
-         'What if people who answer “where?” can also take knock, check friend and send knock down open line?'],
+         'What if the service that helps your friend find you could also check their name and pass the request along?'],
         ['A <strong>proxied DNS record</strong> sends web traffic to Cloudflare. <strong>Access</strong> checks identity against a policy. <strong>Tunnel</strong> connects back through <code>cloudflared</code> running at home. Put the laptop to sleep and the song is still gone.',
-         '<strong>Proxied DNS</strong> send knock to Cloudflare. <strong>Access</strong> check friend. <strong>Tunnel</strong> use line that cloudflared opened from home. Laptop nap? Song nap too.'],
+         '<strong>Proxied DNS</strong> sends your friend to Cloudflare. <strong>Access</strong> checks who they are. A <strong>Tunnel</strong> carries the request down a connection that <code>cloudflared</code> opened from home.'],
         ['Want the laptop to stay off? Move the song and the code that checks permission. No amount of forwarding can make a sleeping machine answer.',
-         'Want laptop off? Move song and permission check off laptop. Longer wire still end at sleeping box.']
+         'If your laptop is asleep, the song is out of reach. To leave it off, move both the song and the check for who can listen to a computer that stays on.']
       ],ids:[53,54,55,56,57,58,59,60,61,62,63,26,27,64]
     },
     {
-      title:['6. Who should hear you?','6. Who hear Grug?'],
+      title:['6. Who should hear you?','6. Who can hear you in the kitchen?'],
       body:[
         ['Four people are in the kitchen. You speak once. If your phone sends a separate copy to each listener, how many audio streams must it upload? Now add twelve guests.',
-         'Four people in kitchen. Grug say “hi.” Phone upload three hi. Twelve more people walk in. Phone now upload fifteen hi.'],
+         'Four people are in the kitchen. You say hi. Your phone sends three copies of your voice. Twelve more people walk in. Now your phone has to send fifteen copies.'],
         ['On Linux, put a media relay beside the game server. Send your audio once. The relay copies packets only to the listeners the game puts in earshot.',
-         'Run relay on Linux. Phone send one hi. Relay copy hi to people close enough.'],
+         'Run a program on Linux that passes sound along. Your phone sends one copy. The program sends a copy to each person close enough to hear you.'],
         ['Separate two decisions. The room knows who can hear you. A machine that handles audio efficiently can deliver those copies without understanding where the kitchen is.',
-         'Room know who in kitchen. Other box good at copying sound. Why teach sound box floor plan?'],
+         'The room already knows who’s in the kitchen. Why teach the sound program the floor plan? Just give it a list of listeners.'],
         ['That second job is a <strong>Realtime SFU</strong>, a selective forwarding unit. For proximity chat in Ancestral, the room could authorize listeners and update subscriptions when a player walks outside. This is a design you could add to the game.',
-         '<strong>Realtime SFU</strong> mean selective forwarding unit. Fancy name for “send hi to this list.” Could add voice chat to Ancestral. Player leave kitchen, room take player off list.']
+         'A <strong>Realtime SFU</strong>, short for selective forwarding unit, sends sound to the people on that list. Ancestral could use it for voice chat. When someone leaves the kitchen, the room takes them off the list.']
       ],ids:[37,38,39,40,41,42,43,44,45,46,47,48,49,50]
     },
     {
-      title:['7. Did the new code go live?','7. Which code answering?'],
+      title:['7. Did the new code go live?','7. Which version are people playing?'],
       body:[
         ['You finish build B before build A. A was started first. If both jobs publish the instant they finish, which one ends up live?',
-         'Old build A slow. New build B finish first. Both publish when done. Old build win. Grug unhappy.'],
+         'You start building A, then B. B finishes first. If each build goes live as soon as it finishes, A quietly replaces B.'],
         ['On Linux, write each build to its own directory. When you are ready, switch a single <code>current</code> symlink. Under a lock, check that the build still belongs to the intended commit before switching.',
-         'Put A in one folder, B in other. One arrow called current. Take lock. Check which commit should win. Then move arrow.'],
+         'Put each build in its own folder. Use one link called <code>current</code>. Take a lock so only one build can change it at a time. Check which commit should be live before you move the link.'],
         ['Saving an immutable build and directing traffic to it are different jobs. Once you separate them, you can test B, send it five percent of requests, then switch back without rebuilding A.',
-         'Making folder and moving arrow are two jobs. Now test B first. Send five of every hundred knocks there on average. Bad? Move arrow back.'],
+         'You can make B before sending anyone to it. Try it with about five out of every hundred visits. If something goes wrong, send everyone back to A.'],
         ['The saved build is a <strong>Worker version</strong>. A <strong>deployment</strong> assigns traffic. The person or program promoting a version still has to guard against stale builds. A <strong>rollback</strong> changes the code serving requests. It leaves the database writes behind.',
-         'Folder called <strong>Worker version</strong>. Arrow called <strong>deployment</strong>. Grug still check old build cannot sneak back. <strong>Rollback</strong> move arrow back. Database still remember what B did.'],
+         'A <strong>Worker version</strong> is like a folder. A <strong>deployment</strong> decides which version gets each visit. You still need the check that stops A from taking over. A <strong>rollback</strong> sends people back to old code. Changes B made to the database stay there.'],
         ['Make a request that reports the running commit. Compare that answer with the intended build and the traffic split. A green build tells you only that the build finished successfully.',
-         'Ask live app “what commit are you?” Check answer against plan. Green check by build only mean build worked.']
+         'Ask the live app which commit it’s running and compare that with the one you meant to ship. A green check only tells you the build worked.']
       ],ids:[65,66,67,68,69,70,71,72,73,74,75,76,77,78]
     },
     {
-      title:['8. Can I run my old program?','8. Grug already have program'],
+      title:['8. Can I run my old program?','8. Can I keep using FFmpeg?'],
       body:[
         ['You have a perfectly good script that shells out to FFmpeg. Must you rewrite it to get it off your laptop?',
-         'Grug have working FFmpeg script. Grug want shut laptop. Must Grug rewrite whole thing?'],
+         'Your FFmpeg script already works. Can you run it somewhere else and turn off your laptop?'],
         ['On Linux your program starts a child process, passes it filenames and waits for an exit status. Loading the same JavaScript somewhere else was the easy part. Who supplies the process, executable and files?',
-         'Linux start child, give child file names and wait for exit. New place can read JavaScript. Where child? Where FFmpeg? Where files?'],
+         'On Linux you start another program, give it file names and wait for it to finish. A host that runs JavaScript may have no way to start FFmpeg or find those files.'],
         ['If you only need a parser, compile the parser into a library the host can call. If the script needs a whole Linux environment, package the binaries and dependencies with it. Save the finished audio outside that environment.',
-         'Need one little parser? Bring parser as library. Need whole Linux kitchen? Pack pots, stove and cook. Put finished food somewhere safe.'],
+         'If you only need to read part of a file, you might bring a small library. If you need all of Linux, pack the program and the tools it uses together. Save the result somewhere that lasts.'],
         ['A <strong>Worker</strong> can call <strong>WebAssembly</strong>. Its virtual filesystem can provide per-request scratch space. For your existing native FFmpeg program, <strong>Containers</strong> can supply Linux. Local disk is temporary by default.',
-         '<strong>Worker</strong> can call <strong>WebAssembly</strong> library. Worker tmp files last one request. <strong>Containers</strong> run Linux and real FFmpeg. Save result before temporary disk go away.']
+         'A <strong>Worker</strong> can call a <strong>WebAssembly</strong> library. Its temporary files last for one request. <strong>Containers</strong> can run Linux and FFmpeg. Save the finished file before the temporary disk goes away.']
       ],ids:[8,9,10,51,52]
     },
     {
-      title:['9. Build only what you need','9. Grug remove parts'],
+      title:['9. Build only what you need','9. What can we leave out?'],
       body:[
         ['You want to put a family songbook online. It has twelve finished songs. No accounts. No uploads. What can you delete from the architecture?',
-         'Twelve finished songs. Public songbook. Nobody log in. Nobody upload. Grug bring red pen.'],
+         'You have twelve finished songs and a public songbook. Nobody has to sign in or upload anything. How little do you need?'],
         ['A directory of audio and one HTML page served by nginx would work. Give a host that directory and let it serve the files. On Cloudflare, Workers Static Assets can do the job.',
-         'One folder. One HTML page. nginx works. Want somebody else serve folder? Workers Static Assets. Done.'],
+         'Put the files and one HTML page in a folder. nginx can serve it. If you’d like someone else to host the folder, use Workers Static Assets. You’re done.'],
         ['Now let Mark add a private take. That one change earns you permission checks, somewhere to write and a way to recover a failed upload. A live room still buys you nothing until two people have to agree on the same changing fact.',
-         'Now Mark want upload secret take. Need check Mark. Need save file. Need survive bad upload. Still no need room keeper. Nobody fighting over last carrot.'],
-        ['<strong>Try this brief on the next feature.</strong>','<strong>Grug ask builder this.</strong>'],
+         'Now Mark wants to upload a private take. Check who he is, save the file and plan for a failed upload. Does anyone have to settle a fight over the last carrot? You can still leave out the shared room.'],
+        ['<strong>Try this brief on the next feature.</strong>','<strong>Try asking your coding assistant this.</strong>'],
         ['<blockquote>Start with the simplest solution on one Linux machine. Show a concrete failure or operating burden that justifies each extra part. Give the smallest Cloudflare design that works with both laptops off. For each service, say which process, file or network call it replaces and what happens on a restart, a retry or two simultaneous writes. Leave out anything we cannot justify. Show how to verify the result.</blockquote>',
-         '<blockquote>Make it work on one Linux box first. Show what breaks. Fix only that. Now make both laptops stay off. For each Cloudflare thing, name old program or file it replaces. Kill process. Try twice. Let two phones tap at once. Show what survives. Remove spare parts.</blockquote>']
+         '<blockquote>Make it work on one Linux computer first. Show me what breaks and fix just that part. Now let me turn off both laptops. For each Cloudflare service, tell me which file or program it replaces. Stop the program in the middle of a job. Try the job twice. Let two phones tap at once. Show me what survives and take out anything we don’t need.</blockquote>']
       ],ids:[]
     }
   ],
@@ -246415,8 +246921,8 @@ window.FarmCloudflareBook=()=>({
       "nginx root + sendfile(2)",
       ["A player opens Ancestral. Everyone needs the same map tiles, fonts and title screen.","Copy the build into /var/www/game and set that as the nginx root. A request for /town.png now reads one file.","Serving the same bytes from Austin makes every other continent wait. Send copies close to players and let a path lookup handle public files.","Workers Static Assets deploys a directory alongside your code and serves matching files directly by default. Use run_worker_first on private paths so your code can check access."],
       "Serve the public files in dist/ with Workers Static Assets. Route /api/* and /private/* through the Worker first and test unauthorized requests.",
-      ["Every player need same tree. Tree busy.","Grug put tree.png in /var/www/game. nginx hand out tree.","Seoul wait for tree from Texas. Put copies near players and let path pick tree.","Workers Static Assets serve matching files straight from deployed folder. For secret tree, use run_worker_first and check who asking."],
-      "Serve dist/ with Workers Static Assets. Run Worker first for /api/* and /private/* and test stranger get turned away.",
+      ["Everyone playing the game needs the same tree picture.","Put tree.png in /var/www/game. Let nginx send it to anyone who asks.","Why make Seoul wait for a picture from Texas? Keep copies near the players.","Workers Static Assets sends matching files from your folder. For private files, use run_worker_first so your code can check who’s asking."],
+      "Serve dist/ with Workers Static Assets. Run the Worker first for /api/* and /private/*. Check that a stranger can’t open private files.",
       "workers/static-assets/",
       "static site web page website HTML javascript CSS hosting httpd static files directory CDN sendfile root"
     ],
@@ -246425,8 +246931,8 @@ window.FarmCloudflareBook=()=>({
       "FastCGI with an event loop",
       ["Luna taps Save. The game has to check who she is and record her new score.","Have nginx pass POST /api/save to a FastCGI program. It checks the session, writes the score and replies with JSON.","The program needs the request and a way to answer. Let the host own the listening socket, TLS certificates and process startup.","Cloudflare calls your Worker’s fetch handler with a Request. Return a Response after the save succeeds or an error if it fails."],
       "Implement POST /api/save in a Worker fetch handler. Authenticate the player, validate the score, persist it and return an appropriate JSON response.",
-      ["Luna get high score. Grug also claim high score.","nginx hand POST /api/save to FastCGI. Program check player, save score, send answer.","Why score program babysit port and certificate too? Let host do that and hand program question.","Workers call fetch handler with Request. Save first, send Response second."],
-      "Build Worker for POST /api/save. Check player and score, try save, then tell phone in JSON if save worked.",
+      ["Luna taps Save after she gets a high score.","nginx passes POST /api/save to a FastCGI program. It checks the player, saves the score and replies.","Can the host look after the port and certificate so the program can focus on saving scores?","The Worker’s fetch handler gets a Request. Save the score, then send a Response saying how it went."],
+      "Handle POST /api/save in a Worker. Check the player and the score, try to save it and tell the phone in JSON whether it worked.",
       "workers/runtime-apis/handlers/fetch/",
       "cgi backend server REST listen bind accept API Request Response HTTP POST webhook"
     ],
@@ -246435,8 +246941,8 @@ window.FarmCloudflareBook=()=>({
       "One event loop in a shared runtime",
       ["You have hundreds of tiny JavaScript programs to run on one server. Each needs private memory.","Start each script in its own Linux process. The kernel keeps their memory separate.","A thousand engines allocate memory before the scripts do anything. Share the engine and give each script its own heap.","Cloudflare’s workerd runtime hosts V8 isolates with separate heaps. Requests can overlap or land in another isolate, so keep player sessions out of globals."],
       "Review Worker globals for cross-request data leaks. Keep only disposable caches there and move player sessions into shared storage.",
-      ["Grug run many little scripts. Each want own pile of variables.","Grug start one Linux process per script. Kernel put wall between piles.","Thousand scripts bring thousand copies of engine. Grug want one engine, many little walls.","workerd run V8 isolates with separate heaps. Two requests can share one heap or get different ones, so never leave Luna’s login on table."],
-      "Check Worker globals. Keep throwaway cache, move player logins to shared storage and test two players at once.",
+      ["You have hundreds of little programs. Each one needs its own space.","Run each script in its own Linux process. The kernel keeps their memory separate.","Each copy of the JavaScript engine takes up memory. Could the scripts share one engine and still keep their variables apart?","workerd runs V8 isolates. Each has its own memory, but two requests can use the same isolate. Don’t leave a player’s login in a shared variable."],
+      "Check the Worker’s global variables. Keep only things you can throw away. Move logins to shared storage and test with two players at once.",
       "workers/reference/how-workers-works/",
       "V8 runtime heap process globals memory JavaScript"
     ],
@@ -246445,8 +246951,8 @@ window.FarmCloudflareBook=()=>({
       "Inheriting an open file descriptor",
       ["The photo uploader needs to save pictures in one album. Giving it the keys to every album would be risky.","Restrict a child process to the album directory with a filesystem sandbox. Pass it an open directory descriptor to use with openat.","A descriptor is useful only where the kernel recognizes it. Give each deployment a named handle to the right remote resource instead.","Cloudflare bindings put those handles on env. Your code can call env.MEDIA.put on its assigned R2 bucket without carrying an account API key."],
       "Bind the private R2 bucket as MEDIA and D1 as DB. Give staging separate resources and confirm it cannot write production data.",
-      ["Photo app need one album. Grug rather keep rest of house.","Parent put child in sandbox with one album. Hand child directory handle. Child use openat to save photo.","Other machine stare at number 7. Give program a name the host can connect to the right album.","Cloudflare bindings give code handles on env. Call env.MEDIA.put and leave big account key at home."],
-      "Bind R2 as MEDIA and D1 as DB. Give test cave its own pair and check test photo stay out of real album.",
+      ["Your photo app only needs permission to add pictures to one album.","Run a child process in a sandbox. Give it a handle to that album so it can save pictures with openat.","A handle like 7 means nothing on another machine. Give the album a name that the host can look up.","Cloudflare bindings put handles on env. Call env.MEDIA.put to add a picture without giving the app your whole account key."],
+      "Bind R2 as MEDIA and D1 as DB. Give the test app its own pair. Check that a test photo stays out of the real album.",
       "workers/runtime-apis/bindings/",
       "FD passing SCM_RIGHTS credentials permissions API capability resource handle bucket environment"
     ],
@@ -246455,8 +246961,8 @@ window.FarmCloudflareBook=()=>({
       "nginx server_name and location",
       ["You want to try a new API, then put it on its own hostname or under /api/ on the site you already run.","Use nginx server_name for a whole host and location /api/ to forward just that part of an existing site.","One rule sends everything to your code. The other must leave the old site in charge of every unmatched path.","Cloudflare gives you a workers.dev address to try the code. A Custom Domain puts the Worker in charge of a hostname, while a Route matches a pattern in front of a proxied site."],
       "Use a Custom Domain for api.example.org and a Route for example.org/api/* on the existing proxied site. Test the original homepage and disable unused workers.dev access.",
-      ["Grug try new API. Grug enjoy old homepage still working.","nginx server_name pick whole host. location /api/ pick one bit.","Send whole site to new program and goodbye homepage. Need rule for whole thing and rule for little bit.","Try Worker on workers.dev. Custom Domain give it whole hostname, Route give it matching paths on proxied site."],
-      "Put Worker on api.example.org with Custom Domain. Use Route for example.org/api/* only, check homepage and close unused workers.dev entrance.",
+      ["You want to try a new API without breaking your home page.","Use nginx server_name to pick a whole site or location /api/ to pick one part.","The home page still needs to go to the old site. Which requests belong to the new program?","Try a Worker on workers.dev. A Custom Domain sends it a whole hostname. A Route sends it matching paths on a site behind Cloudflare."],
+      "Use a Custom Domain for api.example.org and a Route for example.org/api/*. Check the home page and turn off unused workers.dev access.",
       "workers/configuration/routing/",
       "DNS hostname reverse proxy path routing domain"
     ],
@@ -246465,8 +246971,8 @@ window.FarmCloudflareBook=()=>({
       "Static webroot with optional request handlers",
       ["A band keeps its songbook in Git. Each push should publish the edits, and one form needs to collect song requests.","A Git hook builds the HTML and copies it into the nginx webroot. Forward /requests to a small program that stores submissions.","Every preview now needs its own matching files and form code. Let the same build publish both and use the path to choose the handler.","Cloudflare Pages builds sites from Git and can publish branch previews. Pages Functions let you run server code on selected paths using the Workers runtime."],
       "Check whether the songbook uses Pages or Workers. On Pages, keep Git previews working and add a Pages Function for /requests with separate preview storage.",
-      ["Band push new songbook. One fan already ask for different song.","Git hook build HTML and copy to nginx. Little program at /requests take complaint.","Preview show new songs, old form still taking requests. Ship files and form together for every branch.","Pages build site from Git and make previews. Pages Functions run server code where form live."],
-      "Check Pages or Workers first. On Pages add /requests Function and give preview its own place to save songs.",
+      ["A band puts a new songbook online. Fans want a way to ask for songs.","A Git hook builds the pages and copies them to nginx. A program at /requests takes song requests.","A preview could show new songs but use yesterday’s form. How do you publish the two together?","Pages builds the site from Git and can make a preview for each branch. Pages Functions can run code where the form sends its answers."],
+      "Check whether we use Pages or Workers. On Pages, add a Function for /requests. Keep previews working and save test requests separately.",
       "pages/",
       "git preview branch deployment static website functions"
     ],
@@ -246475,8 +246981,8 @@ window.FarmCloudflareBook=()=>({
       "Move the process closer to its database",
       ["A player in Seoul opens a profile. Loading it takes four database calls in Texas, each depending on the last.","Run the API near Seoul and time each SQL call. Then run the same program beside the database and measure again.","Four ocean crossings for four answers can cost more than one trip for the finished profile. Choose where to run the code by measuring the whole request.","Workers Placement lets you steer execution toward a backend. Smart Placement uses observed traffic to choose a location automatically when moving the work looks faster."],
       "Measure end-to-end profile latency with default placement and Smart Placement under similar traffic. Compare slow requests as well as the median.",
-      ["Player in Seoul, profile in Texas. Ocean in way.","Grug time four SQL calls from Seoul, then run same API beside database.","Why swim ocean four times? Send question once, do four lookups in Texas, swim back with answer.","Workers Placement let Grug steer code near database. Smart Placement watch traffic and move work when trip look shorter."],
-      "Time whole profile load with default and Smart Placement under same traffic. Check ordinary wait and worst waits.",
+      ["A player in Seoul wants a profile stored in Texas.","Time all four database calls from Seoul. Then run the same program next to the database.","Four trips across the ocean can take longer than sending one question and getting the whole profile back.","Workers Placement lets you run code near the database. Smart Placement watches how long requests take and can move the work for you."],
+      "Compare total load time with and without Smart Placement under similar traffic. Include both typical and slow requests.",
       "workers/configuration/placement/",
       "latency region backend database round trip"
     ],
@@ -246485,8 +246991,8 @@ window.FarmCloudflareBook=()=>({
       "time(1) user + sys versus real",
       ["A song export takes six seconds. How much would a faster processor help?","Run time ./export-song and compare real with user plus sys. On a single thread, a big gap points to time spent waiting.","Waiting five seconds for an upload and spending five seconds encoding sound feel identical to the listener. They need different fixes and separate measurements.","Workers measure wall time for the whole job and CPU time for code execution. Network waits count toward only the first, so check your CPU budget before tuning the encoder."],
       "Measure Worker CPU time and wall time for the same export. Separate upload waits from encoding and check the applicable CPU limit.",
-      ["Song take six seconds. Grug blame slow chip.","Run time ./export-song. Compare real with user plus sys for one thread.","Chip work one second, spend five staring at network. Faster chip still staring.","Workers wall time count whole wait. CPU time count chip work, with limit depending on plan and trigger."],
-      "Measure both Worker clocks for one song. Find how much wait for upload, how much work on sound and how much CPU allowed.",
+      ["A song takes six seconds to save. Would a faster computer help?","Run time ./export-song. For one thread, compare real with user plus sys.","The processor worked for one second and waited five for the network. Where would a faster processor help?","Wall time includes the wait. CPU time counts the work. Your plan and how the Worker starts affect its CPU limit."],
+      "Measure both times for one song. Show how long the upload took, how much work went into the sound and what CPU limit applies.",
       "workers/platform/limits/",
       "duration performance profiling I/O wait timing limits"
     ],
@@ -246495,8 +247001,8 @@ window.FarmCloudflareBook=()=>({
       "A partial libc and request-local tmpfs",
       ["An old JavaScript music library reads a template from disk and writes a temporary score before returning it.","On Linux, run node render.js with a read-only template and a fresh directory from mktemp -d for each job.","Two jobs using the same scratch filename could overwrite each other. Give each request a private workspace and share only the read-only inputs.","Node.js compatibility in Workers gives the fs module a virtual filesystem. Read bundled files from /bundle and use /tmp within one request, saving finished scores elsewhere."],
       "Check the library’s Node.js APIs and compatibility date. Read templates from /bundle, write scratch files to /tmp and persist the final score in R2.",
-      ["Old music library insist on files. Grug just want song.","Run node render.js with read-only template. Give each job fresh folder with mktemp -d.","Two songs both named tmp.mid become exciting duet. Share template, keep scratch piles apart.","Workers Node.js compatibility give fs module virtual files. /bundle read only, /tmp gone after request, save good song elsewhere."],
-      "Check Node APIs and compatibility date. Read /bundle, scribble in /tmp, keep finished score in R2.",
+      ["An old music library needs real file names to work.","Run node render.js with a read-only template. Use mktemp -d for a fresh folder for each song.","Two jobs might both write tmp.mid. How can they share the template without mixing their work?","Workers can give Node’s fs a virtual file system. Read from /bundle. Files in /tmp go away after the request. Save your song elsewhere."],
+      "Check the Node APIs and compatibility date. Read from /bundle, use /tmp for scratch files and save the finished score in R2.",
       "workers/runtime-apis/nodejs/fs/",
       "filesystem tmpfs temporary directory nodejs files scratch"
     ],
@@ -246505,8 +247011,8 @@ window.FarmCloudflareBook=()=>({
       "A portable compiled library",
       ["Tabulate already has a fast score parser written in Rust. You want to call it from JavaScript without maintaining a second parser.","Compile a shared library on Linux. A small wrapper passes it the score bytes and reads back the notes.","That library expects a particular processor and operating system. Compile the same logic to a portable instruction set and supply only the functions it needs.","Workers can load a precompiled WebAssembly module, also called Wasm, and call its exports. The parser still shares the Worker’s CPU and memory limits."],
       "Compile the Rust score parser to Wasm, import it in the Worker and benchmark a real score including the cost of copying bytes. Check results against the Linux parser.",
-      ["Rust parser know music. Grug refuse teach second parser music.","Build Linux .so file. Wrapper hand it score bytes and take back notes.","Machine change, old binary sulk. Compile once for instructions both hosts understand and hand over only needed functions.","Workers load precompiled WebAssembly, or Wasm. Parser still eat from same CPU and memory bowl."],
-      "Compile Rust parser to Wasm. Time real score including byte copies and check same notes come out as Linux.",
+      ["You already have a Rust program that knows how to read music.","Build a Linux .so library. Give it the music file as bytes and get notes back.","A new computer might not run the old library. Can you build it in a form both machines understand?","Workers can load a library built as WebAssembly, also called Wasm. It shares the Worker’s time and memory limits."],
+      "Build the Rust reader as Wasm. Time a real score, including copies of the data. Check that the notes match the Linux version.",
       "workers/runtime-apis/webassembly/",
       "C C++ Rust compile native library binary export"
     ],
@@ -246515,8 +247021,8 @@ window.FarmCloudflareBook=()=>({
       "An isolated Linux process tree and rootfs",
       ["You need to turn a WAV recording into a smaller file using the same ffmpeg build you tested on your laptop.","Install ffmpeg and its codecs on Linux, then run ffmpeg -i take.wav take.mp3.","A different build may lack your encoder. Package the executable and libraries together so each job starts with the same tools.","Cloudflare Containers lets you run your Linux image. Local disk is temporary by default, so copy the result to persistent storage before the instance stops."],
       "Package the tested ffmpeg build in a Cloudflare Container. Write the finished MP3 to R2, record its key in D1 and verify it after restarting the instance.",
-      ["Grug send giant WAV. Friend still downloading yesterday.","On Linux run ffmpeg -i take.wav take.mp3 with right codecs.","Other machine bring ffmpeg and forget MP3 encoder. Pack program and friends together.","Cloudflare Containers run packed Linux image. Disk forget by default when instance stop, so put song somewhere that remember."],
-      "Run tested ffmpeg in Cloudflare Container. Save MP3 to R2, keep key in D1 and check song survive restart.",
+      ["Your WAV file is too big to share easily. You’d like a smaller MP3.","Run ffmpeg -i take.wav take.mp3 on Linux with the right sound tools installed.","A different machine might have FFmpeg but no MP3 encoder. Could you pack them together?","Cloudflare Containers runs a Linux image with your tools inside. The disk can disappear when the container stops. Save the song elsewhere."],
+      "Run FFmpeg in a Cloudflare Container. Save the MP3 to R2 and its name in D1. Check that you still have the song after a restart.",
       "containers/",
       "native binary fork execve unshare cgroups process Docker shell Linux ffmpeg codec transcode image executable"
     ],
@@ -246525,8 +247031,8 @@ window.FarmCloudflareBook=()=>({
       "SQLite behind an RPC interface",
       ["Which phones are still running an old version of Ancestral, and who owns them?","Open sqlite3 apps.db and join devices to users by user ID. Index the app and installed build so the query can skip unrelated records.","Each API machine with its own database file would see only part of the fleet. Give every handler access to one shared set of tables.","Cloudflare D1 provides a managed database with SQLite query semantics. A Worker runs SQL through a binding such as env.DB, leaving the database file with the service."],
       "Design D1 tables for users, devices and releases. Query outdated installs by numeric build and check the query plan before adding indexes.",
-      ["One phone still run old Ancestral. Whose pocket?","Open sqlite3 apps.db and join devices to users. Index app and build to skip other phones.","Three API machines with three files give three answers. Grug want one set of tables all can ask.","D1 keep shared tables and speak SQLite. Worker ask through env.DB and leave file there."],
-      "Build D1 tables for people, phones and releases. Find old installs by build number and check which indexes help.",
+      ["One phone is still running an old Ancestral build. Whose is it?","Open sqlite3 apps.db. Join the phone and people tables. Add an index on app and build to find old copies faster.","Three servers keeping their own files might give three answers. Let them all ask the same set of tables.","D1 keeps shared tables. Your Worker can use SQLite queries through env.DB without copying the file."],
+      "Make D1 tables for people, phones and releases. Find old installs by build number. Check which indexes save time.",
       "d1/",
       "database sql files persistent storage schema relational join query index tables SQLite relational"
     ],
@@ -246535,8 +247041,8 @@ window.FarmCloudflareBook=()=>({
       "Read replicas with a progress watermark",
       ["You change your profile name and open another screen. The old name pops right back.","On Linux, send writes to the main database and let nearby copies answer reads. A copy can be a few changes behind.","Have the save return a marker for the last change it saw. The next read should use a copy that has reached at least that point.","D1 read replication adds regional copies. The Sessions API keeps queries in order for a session, and a bookmark carries its progress into the next request."],
       "Enable D1 read replication and use the Sessions API. Return getBookmark() after a profile update and pass that value into withSession() on the next read.",
-      ["Grug change name to Lord Grug. Next screen still say Grug.","Main database take writes. Nearby copies answer fast, sometimes with yesterday’s news.","Give save a receipt saying how far database got. Next copy must catch up to receipt before answering.","D1 read replication make nearby copies. Sessions keep reads moving forward and bookmark carry receipt to next request."],
-      "Use D1 Sessions with read replication. Pass getBookmark() from save to next withSession() and check new name stay put.",
+      ["You change your name. The next screen still shows the old one.","Write to the main database. Let nearby copies handle lookups. Some may be a little behind.","Give the phone a receipt for the change. The next copy needs to catch up to the receipt before it replies.","D1 read replication makes nearby copies. Sessions keep your reads moving forward. A bookmark carries the receipt to the next request."],
+      "Use D1 Sessions with read replication. Pass the save’s getBookmark() value to the next withSession() call. Check that the new name stays put.",
       "d1/best-practices/read-replication/",
       "read after write sequential consistency replica lag bookmark"
     ],
@@ -246545,8 +247051,8 @@ window.FarmCloudflareBook=()=>({
       "A file archive with GET and PUT",
       ["Update All needs to download a particular APK even after a newer build appears.","Keep each release at a distinct path under /srv/builds and let nginx serve the bytes. Record its path and checksum in the release table.","The build server can disappear, and a second server still needs the same files. Give the archive its own address and look up each upload by name.","R2 stores each file as an object inside a bucket. Its key is a unique name within that bucket, so android/258.apk is one key and the slash only looks like a directory."],
       "Store each signed APK under a unique R2 key and prevent overwrites. Keep the build, byte size, checksum and key in D1 and verify the download.",
-      ["Phone ask for build 258. Build 259 arrive halfway through.","Grug keep one file per build under /srv/builds. nginx hand out exact one.","Build machine go home. Give files their own home both servers can reach by name.","R2 bucket hold objects. APK is object, android/258.apk is key, slash just part of name."],
-      "Put each signed APK under fresh R2 key and guard against overwrite. Save build, size, checksum and key in D1 and check download.",
+      ["A phone starts getting build 258 just as build 259 goes up.","Keep each build in its own file under /srv/builds. Let nginx send the exact one the phone asked for.","The machine that built the app is going home. Can you keep the files somewhere both servers can reach?","An R2 bucket holds files called objects. The APK is the object. Its name, android/258.apk, is the key. Even the slash is part of the name."],
+      "Give each signed APK a new R2 key. Prevent overwrites. Save the build number, size, checksum and key in D1 and check the download.",
       "r2/buckets/",
       "files photos soundtrack audio music blob upload persistent storage S3 object store APK archive GET PUT version download"
     ],
@@ -246555,8 +247061,8 @@ window.FarmCloudflareBook=()=>({
       "A temporary capability for one file operation",
       ["Mark wants to upload one guitar take from his phone. The other recordings must stay private.","Have the Linux API check his membership, accept the upload and copy it to private storage.","Every byte now travels through your API twice. Let the API authorize one destination and operation, then let storage check that permission itself until it expires.","An R2 presigned URL can allow PUT to one object key for a limited time. Anyone holding the link can reuse it until expiry, so keep its lifetime short."],
       "Verify album membership and issue a short-lived R2 presigned PUT for a new recording key. Keep the bucket private and avoid logging the URL.",
-      ["Mark want add one solo. Mark need no keys to whole studio.","Linux app check Mark, take file, send file on to storage.","Grug server carry same heavy song in and out. Give Mark short permission slip and let storage read it.","R2 presigned URL allow PUT to one key until time up. Anyone with slip can use it again before then."],
-      "Check Mark belong to album. Give short R2 presigned PUT for fresh key, keep bucket private and keep link out of logs.",
+      ["Mark wants to add one solo to a private album.","Your server checks Mark’s login, takes the file and sends it on to storage.","That’s two trips for a big file. Could your server give Mark a short pass to send it straight to storage?","An R2 presigned URL can allow a PUT to one key for a short time. Anyone with the link can reuse it until it expires."],
+      "Check that Mark belongs to the album. Give him a short-lived R2 link for a PUT to a fresh key. Keep the bucket private and the link out of logs.",
       "r2/api/s3/presigned-urls/",
       "signed URL bearer access expiration upload download"
     ],
@@ -246565,8 +247071,8 @@ window.FarmCloudflareBook=()=>({
       "A globally cached gdbm dictionary",
       ["Every Ancestral player needs the same set of menu labels. Those labels change once a month.","Store each language under a key in a gdbm file and keep a copy near each game server.","Pushing every edit to every machine immediately costs effort. Let each location fetch a value when asked and reuse it for a while.","Workers KV groups keys in a namespace and caches reads near users. Changes can take a minute or longer to appear elsewhere, which makes this a poor place to decide who redeemed an invite."],
       "Store translated menus in a KV namespace by language. Test a stale read after publishing an edit and keep invite redemption in transactional storage.",
-      ["Million players ask what button say. Button change mind once a month.","Grug put one menu per language in gdbm. Give servers copies.","Why run around planet fixing one typo right now? Let each place ask when needed and keep answer awhile.","Workers KV group keys in namespace and cache answers nearby. Old typo can live a minute or longer, so keep one-use invites elsewhere."],
-      "Put menus by language in KV namespace. Check old copy still works and use transaction for one-use invites.",
+      ["A million players need the same menu. The words change once a month.","Store one menu per language in gdbm and give the servers copies.","Does a fixed typo need to reach every player right away? If it can wait, each place can keep a copy for a while.","Workers KV groups names in a namespace. Nearby copies can show an old value for a minute or longer. Keep single-use invites somewhere else."],
+      "Save menus by language in a KV namespace. Check that old copies still work. Use a transaction for invites that should work only once.",
       "kv/concepts/how-kv-works/",
       "persistent storage database redis key value dictionary eventual consistency stale cache translation labels gdbm"
     ],
@@ -246575,8 +247081,8 @@ window.FarmCloudflareBook=()=>({
       "A private SQLite database per daemon",
       ["A winning goal should end the match and raise the score exactly once, even if the game restarts halfway through.","Have the match process write the goal ID and score to SQLite in one transaction. A unique goal ID catches a repeated message.","If the process restarts elsewhere, its old disk may be unreachable. Tie the records to the match’s identity so the next process can recover them.","SQLite-backed Durable Object storage gives each match its own private, strongly consistent database. Record the goal and score together before broadcasting the result."],
       "Use a transaction in the match Durable Object to reject repeated goal IDs and commit the score and final state together. Broadcast after commit and test a restart followed by a retry.",
-      ["Last goal win match. Phone send last goal twice, very proud.","Linux game save goal ID and score in one SQLite transaction. Unique ID catch encore.","Game wake up on new machine. Old disk far away, so give match a notebook that follows its name.","Durable Object storage give each match private SQLite notebook. Commit goal and score together before yelling winner."],
-      "Save unique goal ID, score and winner in one Durable Object transaction. Test restart and repeated goal, then check only one point added.",
+      ["A phone sends the winning goal twice. How do you count it once?","Give the goal a unique ID. Save it and the new score together in one SQLite transaction. Reject a repeated ID.","The game might wake up on another computer. Where can you keep a record that follows the match?","Each Durable Object can have its own SQLite storage. Save the goal and the new score together before you tell everyone who won."],
+      "Save the goal ID, score and winner in one Durable Object transaction. Restart the game and send the goal again. Check that it counted once.",
       "durable-objects/api/sqlite-storage-api/",
       "persistent storage database concurrency mutex lock save game sqlite SQL transaction persistence private database deduplicate atomic"
     ],
@@ -246585,8 +247091,8 @@ window.FarmCloudflareBook=()=>({
       "A local HTTP response cache",
       ["Hundreds of players refresh the same public leaderboard after a match. Sorting every score each time slows the game down.","Use nginx proxy_cache to keep the finished response for ten seconds. When it expires, run the query again.","Sometimes the program knows which replies are safe to share only after it builds them. Let it look up and save complete public responses itself.","The Workers Cache API exposes caches.default.match and put at the current data center. Another location may miss, so keep the source scores and regenerate the response when needed."],
       "Cache only the public leaderboard response for ten seconds using caches.default and Cache-Control. Test a miss, expiry and a signed-in request containing private details.",
-      ["Hundred players ask who won. Grug sort same hundred scores hundred times.","nginx proxy_cache keep answer ten seconds. Then ask again.","Sometimes answer have private bits. Let code look before sharing answer with whole village.","Workers Cache API let caches.default match and put replies here. Next village may have none, so keep real scores."],
-      "Keep public leaderboard ten seconds in caches.default. Test empty cache and expiry and make sure private bits stay out.",
+      ["A hundred people ask who won. Do you need to sort the scores a hundred times?","Let nginx proxy_cache keep the answer for ten seconds. Then ask for a fresh one.","Some replies include private details. Check what’s in the reply before sharing it with everyone.","Use match and put on caches.default to keep a nearby copy with the Workers Cache API. Another town might have no copy, so keep the real scores too."],
+      "Keep public scores in caches.default for ten seconds. Test an empty cache and an expired copy. Check that no private details get saved.",
       "workers/runtime-apis/cache/",
       "caches.default response HTTP local eviction expiry TTL"
     ],
@@ -246595,8 +247101,8 @@ window.FarmCloudflareBook=()=>({
       "PgBouncer with optional query caching",
       ["Your song library already lives in PostgreSQL. Opening a fresh connection for each search takes longer than the search.","Run PgBouncer beside the database and let requests borrow established connections for each transaction.","A busy app needs to reuse those connections across many short-lived callers. For repeated searches, it could also reuse the answer when a little delay in seeing edits is acceptable.","Hyperdrive pools connections to an existing PostgreSQL or MySQL database and can cache eligible reads. Use a cache-disabled configuration for reads that must reflect a recent write."],
       "Connect the Worker to existing PostgreSQL through Hyperdrive. Measure pooled search latency and use an uncached configuration for reads immediately after edits.",
-      ["Grug want one song. Saying hello to database take longer than finding song.","Put PgBouncer beside Postgres. Borrow warm connection for transaction and give back.","Thousands of little callers need warm connections. If same search keep coming, maybe keep answer too.","Hyperdrive pool connections to Postgres or MySQL and can cache reads. Ask through uncached setup when new edit must show right away."],
-      "Use Hyperdrive for old Postgres. Time searches and check fresh edit through setup with cache off.",
+      ["Opening the database takes longer than finding a song.","Run PgBouncer near Postgres. Borrow an open connection for one job and give it back.","What if thousands of programs need to borrow connections? Can they also reuse an answer when the same question keeps coming up?","Hyperdrive shares open connections to Postgres or MySQL. It can also keep copies of answers. Turn that part off when you need to see a new edit right away."],
+      "Connect Hyperdrive to the existing Postgres database. Time a few searches. Turn off caching and check that a fresh edit shows up.",
       "hyperdrive/",
       "Postgres PostgreSQL MySQL database connection pool query caching"
     ],
@@ -246605,8 +247111,8 @@ window.FarmCloudflareBook=()=>({
       "A named daemon with an epoll loop",
       ["Two players tap the last free foosball seat at the same instant. Both phones think they got it.","Run one Linux daemon per table and feed its event loop both requests. The first claim marks the seat taken before the second is checked.","Two machines can each start a referee for the same table. Route every claim for that table to one decision maker, while other tables keep playing independently.","A named Durable Object coordinates one table across requests. Other calls can slip in during an external network wait, so check and claim the seat in one storage transaction."],
       "Use one Durable Object per table. Atomically claim the last seat, retry safely and test two simultaneous players plus an instance restart.",
-      ["Two players, one stool. Both sitting.","One Linux daemon per table read requests in order. Mark stool taken before checking next request.","Two servers hire two referees for same table. Give each table one name and send both players to same referee.","Durable Object play referee per name. Another request can sneak in during network wait, so check and claim stool in one transaction."],
-      "Make one Durable Object per table. Race two players for last stool and test retry after restart.",
+      ["Two players want the last stool. Who gets to sit down?","Give each table a program that checks requests in order. Mark the stool taken before handling the next request.","Two servers could each put someone in the same seat. Give the table a name and send both players to the same judge.","A Durable Object can act as the judge for one table. Other requests can arrive while it waits for the network. Check and claim the seat in one transaction."],
+      "Make one Durable Object per table. Have two players try for the last stool at once. Restart the room and try the same request again.",
       "durable-objects/concepts/what-are-durable-objects/",
       "epoll epoll_wait multiplayer mutex lock daemon server socket chat rooms stateful race condition shared memory actor coordination concurrency atomic transactions game server"
     ],
@@ -246615,8 +247121,8 @@ window.FarmCloudflareBook=()=>({
       "A name service returning an RPC handle",
       ["Ancestral has a thousand matches. How does a move from one phone reach the same referee as a move from the other?","Give each Linux referee a Unix socket such as /run/matches/42.sock. Look up the socket from the verified match ID and send the move.","Socket paths work on one machine. Give the match a stable name and the caller a handle that can find it again even if it moves.","A Durable Object namespace groups objects of one class. Calling env.MATCHES.getByName(\"42\") returns a stub that forwards method calls to that named match."],
       "Check match membership on the server, derive the authorized match ID and call getByName on the MATCHES namespace. Test that both players reach the same object and outsiders are rejected.",
-      ["Thousand games going. Grug throw ball, which referee get it?","Linux give match 42 socket /run/matches/42.sock. Check player belong, then send move there.","Other machine have no such socket. Keep match name steady and let handle find referee wherever referee went.","Durable Object namespace group referees of one kind. env.MATCHES.getByName(\"42\") give stub that carry calls to referee 42."],
-      "Check player belong before using MATCHES.getByName. Prove two teammates get same referee and stranger get turned away.",
+      ["A thousand matches are running. Which one should get your next move?","Give match 42 the socket /run/matches/42.sock. Check that the player belongs, then send the move there.","That socket won’t exist on a different machine. Can you keep using the same match name wherever it runs?","A Durable Object namespace groups objects of one kind. env.MATCHES.getByName(\"42\") gives you a stub, a handle that sends calls to match 42."],
+      "Check membership before using MATCHES.getByName. Show that two teammates reach the same match and a stranger can’t join it.",
       "durable-objects/api/namespace/",
       "object ID RPC handle lookup routing match name"
     ],
@@ -246625,8 +247131,8 @@ window.FarmCloudflareBook=()=>({
       "A framed, full-duplex socketpair(2)",
       ["When Luna walks across town, Jason should see her move. Either phone might have the next update.","Keep a network connection open from each phone to a Linux daemon. Use epoll to notice incoming moves and forward them to the other players.","TCP hands you bytes. One read can contain half a move or three moves, so give each update a message boundary browsers understand.","A WebSocket carries messages both ways after an HTTP upgrade. In a Worker, WebSocketPair creates two ends so you can return one to the client and handle the other on the server."],
       "Authenticate the WebSocket upgrade, group players by town in a Durable Object and drop obsolete movement updates. Send a fresh snapshot after reconnect.",
-      ["Luna walk past Jason. Jason still looking at empty road.","Linux daemon keep phones connected. epoll tell it who moved, then daemon tell friends.","TCP give pile of bytes. Is that half a step or three steps? Mark where each message ends so browser know.","WebSocket carry messages both ways after HTTP upgrade. Worker make WebSocketPair, hand one end to phone and keep other."],
-      "Check player before WebSocket upgrade. Group town in Durable Object, skip old moves and send fresh map after reconnect.",
+      ["Luna walks past Jason. His screen still shows an empty road.","Keep the phones connected. Linux uses epoll to tell your program when there’s news to pass along.","A TCP connection delivers bytes. How do you tell where one step ends and the next begins?","After an HTTP upgrade, WebSockets let you send whole messages both ways. A Worker can give the phone one end of a WebSocketPair and keep the other."],
+      "Check the player before the WebSocket upgrade. Use a Durable Object for the town. Ignore stale moves and send a fresh map when the phone reconnects.",
       "workers/runtime-apis/websockets/",
       "epoll epoll_wait multiplayer presence chat live real time realtime ws wss online push async broadcast upgrade bidirectional full duplex polling motion"
     ],
@@ -246635,8 +247141,8 @@ window.FarmCloudflareBook=()=>({
       "A supervisor holds idle connections",
       ["A family chat stays quiet overnight. You want the next message to arrive without keeping an entire room process awake for hours.","On Linux, let a supervisor keep the open connections and watch them with epoll. Start the room logic when a message arrives.","The new process has no memory of which connection belongs to which person. Keep a little identity data with each connection and save room history separately.","The WebSocket Hibernation API keeps connections open when an idle Durable Object leaves memory. On wake, read socket attachments and reload room history from storage."],
       "Use ctx.acceptWebSocket for the room and attach each verified member ID. On wake, restore the attachments, recheck membership and recover history from durable storage.",
-      ["Family chat quiet all night. Why room still awake?","Linux supervisor hold connections and watch with epoll. Wake room when somebody finally type.","Room wake up, forget everybody. Tie name tag to each connection and keep history in notebook.","WebSocket Hibernation API let Durable Object sleep while Cloudflare hold lines. Read socket attachments and saved history when room wake."],
-      "Use ctx.acceptWebSocket and attach verified member ID. After nap, read tags, check membership again and restore history.",
+      ["The family chat is quiet all night. Does the room have to stay awake?","Keep the connections open in a Linux program. Watch them with epoll and wake the room when someone types.","When the room wakes up, how does it remember who’s there? Put a name tag on each connection and save the chat.","The WebSocket Hibernation API lets Cloudflare hold the connections while a Durable Object sleeps. On waking, read the tags and saved messages."],
+      "Use ctx.acceptWebSocket. Attach the verified member ID to each connection. After the room wakes, read the tags, recheck membership and restore the chat.",
       "durable-objects/best-practices/websockets/",
       "sleep wake idle connection attachment hibernate chat"
     ],
@@ -246645,8 +247151,8 @@ window.FarmCloudflareBook=()=>({
       "pipe(2) or tail -f over HTTP",
       ["Tabulate is transcribing a long recording. Mark wants to see which minute it has reached while the job is still running.","Have the job append progress lines to a log and watch them with tail -f. A web handler can forward each line as it arrives.","A browser needs to know where one update ends and the next begins. Send each event with a delimiter and let the browser reconnect if the connection drops.","A Worker can send chunks through a ReadableStream. Server-sent events add a text/event-stream format for one-way updates to EventSource, while commands like Cancel use another request."],
       "Stream transcription progress over SSE with event IDs. On reconnect return current status, and send cancellation through a separate authenticated POST.",
-      ["Mark want see how far song got. Spinner already went around world.","Job write progress to log. Grug run tail -f and see lines arrive.","Browser get bytes in funny lumps. Put gap between updates and let browser come back if line break.","Worker ReadableStream send pieces now. Server-sent events use text/event-stream so EventSource hear one update at a time, and Mark send Stop separately."],
-      "Send progress with SSE and event IDs. Give latest status on reconnect and check user before separate Stop request.",
+      ["Mark wants to see how much of his song is done.","Write updates to a log. Run tail -f to watch each line arrive.","The browser may get half an update or several at once. How can it tell them apart and pick up again if the line drops?","A Worker can send pieces with ReadableStream. With text/event-stream, EventSource can read one update at a time. The Stop button sends a separate request."],
+      "Send progress as server-sent events with IDs. Show the latest status on reconnect. Check the user before handling a separate Stop request.",
       "workers/runtime-apis/streams/",
       "push live stream output streaming response EventSource text/event-stream one way notifications progress updates"
     ],
@@ -246655,8 +247161,8 @@ window.FarmCloudflareBook=()=>({
       "Private Unix domain socket plus RPC",
       ["Two download apps need the same release checks. Nobody outside those apps needs to call the checker.","Put the checks in one Linux process and listen on a Unix socket. File permissions limit which clients can reach it.","The callers now run on different machines. Give only approved programs a way to reach the checker, plus a way to call a method without writing a new HTTP endpoint.","A service binding privately connects one Worker to another. Use it to forward a request or call an exposed method directly through RPC."],
       "Give each authorized download Worker a service binding to a private release validator. Call validateRelease by RPC and confirm the validator has no public route or workers.dev endpoint.",
-      ["Two apps need same release check. Grug avoid fixing same bug twice.","One Linux checker listen on Unix socket. Permissions choose who can knock.","Apps move to different machines. Give each approved app private way to reach checker and ask by method name.","Service binding join two Workers without public address. Forward request or use RPC to call method directly."],
-      "Give download Workers private service binding. Call validateRelease with RPC and check no public route or workers.dev door left open.",
+      ["Two apps need the same check before they offer a download.","Put one checker behind a Unix socket. Use file permissions to decide who can call it.","The apps move to separate computers. How do you let just those apps keep using the checker?","A service binding links two Workers without a public address. Pass along a request or use RPC to call a method by name."],
+      "Give the download Workers a private service binding. Call validateRelease with RPC. Check for public routes and unwanted workers.dev access.",
       "workers/runtime-apis/bindings/service-bindings/",
       "ipc AF_UNIX socket unix socket remote procedure call private service internal method"
     ],
@@ -246665,8 +247171,8 @@ window.FarmCloudflareBook=()=>({
       "libcurl",
       ["Ancestral needs the forecast for Seoul. The weather provider’s key belongs on the server.","Have the Linux API use libcurl to request the forecast with a timeout. Parse the answer and send the phone only the weather fields it needs.","The phone’s request may arrive instantly while the provider stalls. Treat the call you make as a separate request with its own deadline and error handling.","A Worker’s fetch handler receives the incoming request. Calling fetch(url) inside it makes an outbound HTTP subrequest that counts toward the Worker’s limits."],
       "Fetch Seoul weather from a fixed upstream URL in the Worker. Keep the key in a secret, set a timeout, check response.ok and handle a provider outage.",
-      ["Phone ask about Seoul rain. Phone need no weather company key.","Linux server use libcurl with timeout. Send phone weather, keep key.","Phone ask fast, weather company answer next winter. Give second question its own clock and plan for silence.","Worker fetch handler hear phone. Calling fetch(url) ask weather company and use one outbound subrequest from budget."],
-      "Keep weather key in Worker secret. Call fixed forecast URL with timeout and check both bad reply and no reply.",
+      ["Your phone wants to know if it will rain in Seoul. Does it need the weather company’s key?","Keep the key on a Linux server. Use libcurl with a time limit to get the forecast for the phone.","The weather service might take too long to answer. How long should the phone have to wait?","The Worker’s fetch handler hears from the phone. Calling fetch(url) asks the weather service. That call uses one of the Worker’s allowed subrequests."],
+      "Keep the weather key in a Worker secret. Call a fixed forecast URL with a time limit. Test both a bad answer and no answer.",
       "workers/runtime-apis/fetch/",
       "HTTP client outgoing request upstream libcurl timeout"
     ],
@@ -246675,8 +247181,8 @@ window.FarmCloudflareBook=()=>({
       "connect(2) on a stream socket",
       ["A studio meter publishes a retained MQTT reading. Subscribe to its topic to get the latest value.","On Linux, an MQTT library opens a TCP connection to the broker, negotiates TLS and exchanges protocol packets.","An HTTP client expects a status line and headers. The broker speaks a different protocol, so you need a way to send and receive bytes directly.","Workers TCP sockets provide outbound connect() with readable and writable streams. You still need protocol code, and some addresses and ports are blocked."],
       "Verify that Workers TCP sockets allow the broker and port. Use TLS, a compatible MQTT client and a timeout, then close the socket after the reading.",
-      ["Studio meter speak MQTT. Grug want see how loud guitar got.","Linux MQTT library open TCP line, set up TLS and trade packets with broker.","HTTP client want HTTP headers. Broker speak MQTT. Give library raw bytes.","Workers TCP sockets give outbound connect() and streams to read and write. Some addresses and ports off limits, and Grug still need MQTT library."],
-      "Check Workers TCP sockets allow broker and port. Use TLS and MQTT client, set timeout and close line after reading.",
+      ["The studio meter speaks MQTT. You want to see how loud the guitar got.","An MQTT library opens a TCP connection to the broker, sets up TLS and trades packets.","An HTTP client expects a web reply. The meter needs a program that can read MQTT bytes instead.","Workers TCP sockets use connect() to open a line and give you streams to read and write. Some addresses and ports are off limits. You still need the MQTT library."],
+      "Check whether Workers can reach the broker and port. Use TLS and an MQTT client. Set a time limit and close the connection after reading.",
       "workers/runtime-apis/tcp-sockets/",
       "outbound network TCP protocol binary stream MQTT TLS port"
     ],
@@ -246685,8 +247191,8 @@ window.FarmCloudflareBook=()=>({
       "inetd, accept() and recvfrom()",
       ["An old arcade cabinet sends scores over a TCP connection and player positions in UDP packets. Neither looks like a web request.","Bind a port for each protocol. Use accept() to get a stream of bytes from each TCP client and recvfrom() to read individual UDP packets.","If the game code runs only when called, who keeps those ports open between turns? Leave a listener running and hand each new conversation to the game.","Spectrum can pass inbound TCP connections and UDP flows to a Worker’s connect() handler in public beta. A service binding can also deliver TCP internally."],
       "Check Spectrum eligibility for both protocols. Test the Worker’s connect() handler with one split TCP score and two separate UDP position packets.",
-      ["Old arcade box send score in TCP, feet in UDP. Box never heard of web.","Grug bind two ports. Read long string of bytes after accept(), little packets with recvfrom().","Grug go home after round. Who sit by ports all night and wake Grug when box talks?","Spectrum keep watch and hand TCP or UDP to Worker connect() in public beta. Inside app, service binding can hand over TCP too."],
-      "Check plan first. Send one score in two TCP pieces and two UDP packets through Spectrum to connect() and check both results.",
+      ["An old arcade game sends scores over TCP and dance steps over UDP. It doesn’t speak HTTP.","Listen on two Linux ports. After accept(), read the stream of TCP bytes. Use recvfrom() for separate UDP packets.","Who can listen on the ports between rounds and call your code when a player starts?","Spectrum can pass TCP or UDP traffic to a Worker’s connect() handler in public beta. A service binding can pass TCP traffic inside the app too."],
+      "Check the plan first. Use Spectrum and connect() to test a score split across two TCP writes and two separate UDP packets.",
       "workers/reference/protocols/",
       "socket listen stream datagram binary protocol"
     ],
@@ -246695,8 +247201,8 @@ window.FarmCloudflareBook=()=>({
       "Finish an HTTP reply before filling the cache",
       ["The phone has its map tile ready. Why wait for the server to save another copy?","A Linux web server can finish the response, then write the tile into its disk cache before handling the next job.","A host that stops your code when the reply goes out may cut that write short. You need a way to say which unfinished work deserves a little extra time.","Pass the cache write to ctx.waitUntil(). After the HTTP response or disconnect, all such tasks share up to 30 seconds and get no automatic retry."],
       "Use ctx.waitUntil() for a cache write with a cloned map response. Check that a failed write still leaves the player with a usable map.",
-      ["Map ready. Phone wait while server make spare map for next guy.","Grug send map first, then save spare on disk. Server still sitting there.","New host see reply and send Grug home mid-scribble. Grug need little overtime slip.","Give spare copy job to ctx.waitUntil(). All slips share up to 30 seconds after reply or hangup, no second shift if job fail."],
-      "Send map now. Give ctx.waitUntil() a copy to cache and test with broken cache.",
+      ["The map is ready. Why wait while the server saves a copy for the next player?","Send the map now and save a copy to disk while the server keeps running.","A host can stop your code as soon as you send the map. How do you ask it for a little more time?","Pass the extra work to ctx.waitUntil(). The jobs share up to 30 seconds after the reply or disconnect. If one fails, it won’t try again on its own."],
+      "Send the map right away. Use ctx.waitUntil() to save a copy in the cache. Check that a broken cache won’t spoil the reply.",
       "workers/runtime-apis/context/",
       "background response promise fire and forget HTTP cache"
     ],
@@ -246705,8 +247211,8 @@ window.FarmCloudflareBook=()=>({
       "crontab and crond",
       ["Check the download page every hour, even if nobody opens the app.","Add 0 * * * * /opt/bin/check-release to the server’s crontab. The clock daemon starts the script at the top of every hour.","The check takes seconds, yet something must stay awake to watch the clock. Put the timetable with the host and have it call your code when due.","A Cron Trigger holds the UTC timetable and calls the Worker’s scheduled() handler. Convert local rules such as bedtime using the family’s time zone."],
       "Run the release check with an hourly UTC Cron Trigger. Deduplicate alerts by release ID so an unchanged broken link produces one alert.",
-      ["Nobody touch phone all night. Grug still want hourly check on download.","Grug put 0 * * * * /opt/bin/check-release in crontab. Little clock man start script each hour.","Script work two seconds. Why rent whole cave so clock man can sit for other 3,598?","Cron Trigger keep timetable in UTC and call scheduled() when due. For bedtime, translate to clock where kid lives."],
-      "Set hourly Cron Trigger. Have scheduled() check release and ring once per broken release ID.",
+      ["You want to check the download every hour, even when everyone is asleep.","Add 0 * * * * /opt/bin/check-release to crontab. Linux starts your script on the hour.","The check takes two seconds. Can somebody else watch the clock for the other 3,598?","Cron Triggers follow a schedule in UTC and call scheduled() when it’s time. For bedtime, work out what time that is where the child lives."],
+      "Set an hourly Cron Trigger. Use scheduled() to check the download. Alert me only once for each broken release ID.",
       "workers/configuration/cron-triggers/",
       "cron job crond scheduler recurring timer periodic hourly UTC"
     ],
@@ -246715,8 +247221,8 @@ window.FarmCloudflareBook=()=>({
       "A saved deadline and timerfd",
       ["A room has three guest passes, each expiring at a different minute. The last player just left.","Store the expiry times in SQLite, arm timerfd for the earliest one and wait in epoll. On wake, remove every expired pass and set the next timer.","The deadlines survive a process exit, but the open timer disappears. Store the next wake-up alongside the room so the host can restart it on time.","Each Durable Object can set one alarm at a time with setAlarm(). The host invokes alarm() at least once and retries failures, so removing an already expired pass must be harmless."],
       "Store pass deadlines in the room’s Durable Object. Rearm for the earliest deadline on changes and test duplicate alarm() calls with three staggered expiries.",
-      ["Three guest passes die at three times. Last guest leave, clock still matter.","Grug save list in SQLite and use timerfd to wake at first deadline. Cross off all due, set clock again.","Process die, list live, clock dead. House need clock outside sleeping room.","Durable Object get one alarm, so setAlarm() for first pass. Host can try alarm() again, so crossing off same pass twice must do nothing."],
-      "Save three pass times. Set one Durable Object alarm for first, rearm after changes and ring twice in test.",
+      ["Three guest passes run out at different times. They still have to expire after everyone leaves.","Save the times in SQLite. Use timerfd to wake up at the first one. Remove all expired passes and set the timer again.","After a crash you still have the list but the timer is gone. Who could keep the clock running for you?","Each Durable Object gets one alarm. Use setAlarm() for the earliest pass. The host may call alarm() again, so removing a pass twice should do nothing extra."],
+      "Save three expiry times. Set one Durable Object alarm for the first. Reset it when the list changes. Test two calls for the same deadline.",
       "durable-objects/api/alarms/",
       "cron sleep wakeup timer schedule timeout timerfd epoll deadline expiry"
     ],
@@ -246725,8 +247231,8 @@ window.FarmCloudflareBook=()=>({
       "A job spool and a pool of background processes",
       ["Mark wants to record the next take while Tabulate is still working out the notes in this one.","Save the audio, then drop a file containing its ID in /var/spool/tabulate. A background process claims that file, writes the score and removes the job.","What if it writes the score and dies before removing the job? Keep each job until someone confirms success, and use its ID to recognize a second attempt.","In Cloudflare Queues, the producer sends a message and the consumer handles it later. Delivery is at least once by default, so save one result per recording ID."],
       "Queue recording IDs after saving the audio. Test a consumer crash just after the score is saved and verify a retry reuses that result.",
-      ["Mark ready for take two. Computer still counting notes in take one.","Grug save song and put number in /var/spool/tabulate. Helper grab number, write score, toss slip.","Helper finish score then fall over holding slip. Next helper need check number before writing whole song again.","With Queues, producer put slip in and consumer do job later. Slip come at least once by default, so one song number get one score."],
-      "Queue saved take by ID. Stop consumer just after score saved and check retry find same score.",
+      ["Mark wants to record another take while the computer is still counting notes in the first one.","Save the song. Put its number in /var/spool/tabulate. A helper picks it up, writes the score and removes the job.","What if the helper saves the score but stops before it removes the job? The next helper needs to check the song number first.","With Queues, a producer adds jobs and a consumer does the work later. The same job can arrive more than once. Keep one score per song ID."],
+      "Queue the saved take by ID. Stop the consumer just after it saves the score. Check that the next try finds the same score.",
       "queues/reference/delivery-guarantees/",
       "background jobs task queue retry mq_send worker pool acknowledgement idempotency spool"
     ],
@@ -246735,8 +247241,8 @@ window.FarmCloudflareBook=()=>({
       "A directory for jobs that exhausted their retries",
       ["One damaged recording fails every time Tabulate tries to read it. How can Mark find it after the other takes finish?","Count attempts in the spool. After the last failure, move the job file into failed/ and alert whoever can inspect the recording.","Retry forever and you waste a slot on the same bad file. Delete it and you lose the trail, so keep a separate place to inspect and rerun it.","Configure a dead letter queue (DLQ) on the Cloudflare Queues consumer to catch messages that reach the retry limit. Without one, those messages are discarded."],
       "Set a retry limit for transcription jobs and attach a DLQ. Alert on new failures and provide a replay command that checks the recording ID first.",
-      ["Take seven sound like half a file. Helper try again, still half a file.","Grug count tries and move tired job to failed/ when tries run out. Ring little bell.","Try forever, waste helper. Throw away slip, Mark never find take seven.","Give Queues consumer a dead letter queue, or DLQ, for slips out of tries. Without one, last failed slip go poof."],
-      "Give consumer retry limit and DLQ. Ring bell on arrival and check song ID before replay.",
+      ["The seventh take cuts off halfway. Trying it again won’t bring back the rest.","Count attempts. Move the job to failed/ when you reach the limit and let someone know.","Trying forever wastes time. If you throw the job away, how will Mark find out which take needs fixing?","A dead letter queue, or DLQ, holds jobs that run out of tries. Without one, Queues can drop those jobs after the last failure."],
+      "Give the consumer a retry limit and a DLQ. Alert me when a job lands there. Check its song ID before trying it again.",
       "queues/configuration/dead-letter-queues/",
       "failed jobs quarantine replay poison message"
     ],
@@ -246745,8 +247251,8 @@ window.FarmCloudflareBook=()=>({
       "inotifywait feeding a job spool",
       ["When someone uploads a family photo, the album needs a thumbnail.","Run inotifywait -m -e close_write originals/ and hand each finished file to a thumbnail script.","Uploads now land in remote storage with no local directory to watch. Let storage announce each new original and keep a record until the script picks it up.","R2 event notifications send matching changes to a Queue. Filter object creation to originals/ and write results under thumbs/ so each thumbnail ends the job."],
       "Connect R2 object-create notifications for originals/ to a Queue. Write thumbnails under thumbs/ and test that one upload cannot start a resize loop.",
-      ["New photo of cat arrive. Album want tiny cat.","Grug run inotifywait -m -e close_write originals/ and give finished photo to shrinking script.","Cat now land on somebody else’s disk. Ask owner of disk to put slip in box whenever new original arrive.","R2 event notifications put slip in Queue for originals/. Save tiny cat in thumbs/ or Grug spend evening making smaller cats."],
-      "Watch originals/ with R2 event notifications. Have Queue consumer write thumbs/ and check tiny cat make no more jobs.",
+      ["A new cat picture arrives. The album needs a tiny copy.","Use inotifywait -m -e close_write originals/ to tell a script when a photo is ready to shrink.","The picture now goes to someone else’s disk. Can the owner tell your script when a new file arrives?","R2 event notifications can put a job in a Queue when a file lands in originals/. Save the small picture in thumbs/ so it won’t start another job."],
+      "Watch originals/ with R2 event notifications. Write small copies to thumbs/ from a Queue consumer. Check that a copy never starts another job.",
       "r2/buckets/event-notifications/",
       "inotify object create bucket watcher file uploads"
     ],
@@ -246755,8 +247261,8 @@ window.FarmCloudflareBook=()=>({
       "A shell script with checkpoints and a pause for approval",
       ["The book proof takes an hour to render. Its author might take three days to approve it.","Have a shell script validate the source, render a PDF, record the file path in SQLite and stop. An approval command reads that path and publishes the proof.","Now every interruption needs its own restart logic. Save each finished step’s result and let a later event resume the script exactly where it stopped.","Cloudflare Workflows saves completed steps and retries failures. Start a separate rendering job, then use step.waitForEvent() with a week’s timeout for approval."],
       "Run rendering separately. Wait up to seven days for approval of this proof ID in a Workflow, then publish once using that ID as an idempotency key. Test retries and timeouts.",
-      ["Computer make book in hour. Author stare at one comma for three days.","Grug script check book, make PDF, save path in SQLite and quit. Approval command find PDF and send to printer.","Power go out between any two chores. Grug want list that remembers where to start again, even after comma debate.","Workflows remember steps and retry broken ones. Send big render job out. Give step.waitForEvent() whole week for comma decision."],
-      "Send render job out. Workflow wait seven days for yes on exact proof ID. Use ID to prevent second print. Test timeout and retry.",
+      ["The computer makes a book in an hour. The author spends three days thinking about a comma.","A script checks the book, makes a PDF and saves its path in SQLite. A second command sends the approved copy to the printer.","Power could go out between any two steps. Where should the job pick back up after the author decides?","Workflows remembers completed steps and can retry failed ones. Let another program make the PDF. Use step.waitForEvent() to wait for the author’s answer."],
+      "Run the PDF job separately. Have a Workflow wait seven days for approval of that proof ID. Prevent duplicate prints. Test a late reply and a repeated job.",
       "workflows/",
       "checkpoint step retry resume orchestration durable execution approval"
     ],
@@ -246765,8 +247271,8 @@ window.FarmCloudflareBook=()=>({
       "An append-only log with a bookmark per reader",
       ["The dashboard needs each release immediately. An audit script catches up once a day and sometimes has to start over.","Append one JSON line per release to a log. Give each reader its own saved byte offset so one can be behind the other.","A reader that deletes a finished item starves the other one. Keep a shared history for a set time, with a separate place marker for each reader.","K2 keeps records in an event stream with independent subscriptions. The public beta on Workers Paid lets a new subscription replay from the oldest retained record."],
       "Write each release to K2 once. Give the dashboard and auditor separate subscriptions and verify a fresh auditor can rebuild from retained records.",
-      ["Dashboard hungry now. Auditor show up tomorrow and want yesterday’s news.","Grug append one line per release to file. Each reader save own byte number.","If first reader eat page, second reader eat nothing. Keep book a while and give each reader own bookmark.","K2 stream keep book and each subscription keep place. In public beta on Workers Paid, new reader can start at oldest page still there."],
-      "Write release once to K2. Give dashboard and auditor own subscriptions and test replay before old pages expire.",
+      ["You need to see each release now. Someone checking your work tomorrow needs yesterday’s list too.","Add one line per release to a file. Each reader saves its own place in the file.","Keep the old lines for a while so one person reading them won’t take them away from anyone else.","A K2 stream keeps the events. Each subscription remembers its own place. In the public beta on Workers Paid, a new reader can start at the oldest event still there."],
+      "Write each release once to K2. Give the dashboard and the reviewer separate subscriptions. Test reading old events before they expire.",
       "k2/",
       "streaming kafka retention subscription offset replay"
     ],
@@ -246775,8 +247281,8 @@ window.FarmCloudflareBook=()=>({
       "Log collection, Parquet files and SQL",
       ["Which Android build had the highest failure rate over the past year?","Have the updater append one JSON line per attempt. Convert each day’s file to Parquet with DuckDB and group the rows by build to count failures and attempts.","A year of files spreads across machines, and each report has to rediscover the files and columns. Give intake, table tracking and queries separate jobs.","Basin Pipelines cleans incoming events and writes them to R2. Basin Catalog tracks Iceberg tables and Basin SQL queries them across files."],
       "Send anonymized update outcomes through Basin Pipelines into an Iceberg table in Basin Catalog. Use Basin SQL to show attempts and failure rate by build.",
-      ["Which build break most often? Grug suspect last one because still angry.","Grug save one line per try, use DuckDB to pack each day into Parquet and divide failures by tries for each build.","Year later Grug got 365 files and three spellings of version. Clean rows on way in and have one keeper remember which files make table.","Basin Pipelines clean rows and write to R2. Basin Catalog track Iceberg tables and Basin SQL do counting across files."],
-      "Feed anonymous update results to Basin Pipelines. Register Iceberg table in Basin Catalog and ask Basin SQL for tries and failure rate per build.",
+      ["Which build fails most often? The last failed update might just be the one you remember.","Log each try. Use DuckDB to turn each day’s rows into Parquet files. Divide failures by tries for each build.","After a year you have 365 files and three spellings of “version.” Could you clean up rows as they arrive and keep one list of files?","Basin Pipelines cleans rows and writes them to R2. Basin Catalog tracks Iceberg tables. Basin SQL counts across the files."],
+      "Send anonymous update results to Basin Pipelines. Register an Iceberg table in Basin Catalog. Ask Basin SQL for tries and failure rates by build.",
       "basin/",
       "Pipelines R2 Data Catalog R2 SQL analytics data lake Iceberg DuckDB"
     ],
@@ -246785,8 +247291,8 @@ window.FarmCloudflareBook=()=>({
       "ImageMagick behind nginx",
       ["Faces shows one portrait in a small grid and the same portrait much larger on a profile. Sending the full photo for every tiny face wastes data.","Run magick face.jpg -thumbnail 64x64 small.jpg, repeat at 256 pixels and serve both files with nginx.","Add a third size and every old photo needs another pass. Store one original and give each reusable resize rule a name the phone can request.","Cloudflare Images calls a named rule a variant. For a hosted photo, the delivery URL selects which size and fit to serve."],
       "Keep the original portrait in Cloudflare Images and define 64 and 256 pixel variants. Check the smaller one in the grid and the larger one on the profile.",
-      ["Tiny face in list. Why phone download enough face for billboard?","Grug run magick face.jpg -thumbnail 64x64 small.jpg, do again for 256 and let nginx serve both.","Designer want third size. Grug want give size a name once and let phone ask for it on any face.","Cloudflare Images call named recipe a variant. Ask for face by ID and variant in URL, get face that fits."],
-      "Keep original in Cloudflare Images. Make 64 and 256 pixel variants and check list and profile use right face.",
+      ["Why download a poster-sized photo for a tiny face in a list?","Run magick face.jpg -thumbnail 64x64 small.jpg. Do it again for 256 pixels. Let nginx serve both.","Now you need a third size. Can you describe that size once and use it for every face?","Cloudflare Images calls a set of sizing rules a variant. Put the picture ID and the variant in the URL to get the right size."],
+      "Keep the original in Cloudflare Images. Make 64 and 256 pixel variants. Check the size used in the list and on the profile.",
       "images/optimization/hosted-images/create-variants/",
       "image resize photo avatar optimization thumbnail"
     ],
@@ -246795,8 +247301,8 @@ window.FarmCloudflareBook=()=>({
       "ffmpeg and an adaptive video server",
       ["A guitar lesson plays beautifully on Wi-Fi and freezes halfway through the solo on the train.","Use ffmpeg to encode the same lesson at several bitrates. Cut matching segments, list them in an HLS playlist and serve them with nginx.","The player can now pick a smaller next segment when the signal drops. Someone still has to make, align and deliver those versions for every lesson, including live ones.","Cloudflare Stream takes an upload or a live feed and encodes and delivers multiple bitrates. An adaptive player chooses a version as the connection changes."],
       "Put one Tabulate tutorial on Cloudflare Stream. Throttle the phone connection during the solo and verify playback adapts without restarting.",
-      ["Mark hit big solo. Train lose signal and Mark hold same note for mile.","Grug use ffmpeg to make fat and thin copies, cut at same beats and list pieces for player in HLS playlist.","Player can grab thin piece when signal weak. Who going to cut every lesson this way while Mark playing live?","Cloudflare Stream make and serve matching versions from recording or live feed. Player pick size as signal change."],
-      "Put one lesson on Stream. Make connection slow in middle and check song keep going.",
+      ["The train loses signal just as Mark starts his solo. The video freezes.","Use FFmpeg to make big and small copies. Cut them at the same moments and list the pieces in an HLS playlist.","The player can switch to smaller pieces when the signal gets weak. Who can make all those pieces while Mark is playing live?","Cloudflare Stream makes and sends matching versions of a recording or live video. The player picks a size as the connection changes."],
+      "Put a lesson on Stream. Slow the connection halfway through. Check that the song keeps playing.",
       "stream/",
       "HLS DASH encoding adaptive bitrate livestream video"
     ],
@@ -246805,8 +247311,8 @@ window.FarmCloudflareBook=()=>({
       "A WebRTC relay that selects tracks for each listener",
       ["In Ancestral you can hear the band inside the garage. Outside, you should hear only the people on the street.","Connect the phones directly with WebRTC. Every singer sends a separate copy of their microphone audio to each nearby listener.","With nine listeners each singer uploads nine copies. Send one track to a server and have it forward copies to a list that changes when people move.","Realtime SFU is a selective forwarding unit for WebRTC audio, video and data channels. Your backend authorizes publishers and chooses which tracks each listener subscribes to."],
       "Use Realtime SFU for room voice chat. Publish each microphone once and test that walking outside drops the garage tracks and adds the street tracks.",
-      ["Grug hear drummer in garage. Grug walk three blocks, still hear drummer.","Grug wire phones together with WebRTC. Each singer send one copy to each ear in room.","Nine friends mean phone sing nine times. Send once to helper with list of who still inside.","Realtime SFU forward chosen sound, video and data tracks. Game decide who may send and whose ears still in garage."],
-      "Use Realtime SFU for room chat. Publish mic once and check drummer go quiet when Grug leave garage.",
+      ["You walk three blocks from the garage and can still hear the drummer in the game.","Use WebRTC to connect phones. Each player sends a copy of their voice to everyone else in the room.","Nine friends means nine copies from your phone. Could you send one copy to a helper with a list of who’s still in the room?","Realtime SFU passes along selected sound, video and data. The game decides who can send and who’s still close enough to listen."],
+      "Use Realtime SFU for room chat. Send the microphone sound once. Check that the drums go quiet when you leave the garage.",
       "realtime/sfu/",
       "VoIP voice calling WebRTC proximity chat selective forwarding unit tracks subscriber"
     ],
@@ -246815,8 +247321,8 @@ window.FarmCloudflareBook=()=>({
       "coturn as a fallback relay",
       ["A call rings and both people answer, but it goes silent whenever one phone is on hotel Wi-Fi.","Let WebRTC try a direct connection. Run coturn on a reachable Linux host and give both clients temporary credentials for that relay.","A firewall or router may block the direct path even though both phones can reach the relay. Keeping a public relay available near distant callers is another server job.","Realtime TURN provides the relay when WebRTC needs a detour. Your app still introduces the callers and decides who may join."],
       "Configure short-lived Realtime TURN credentials for an authorized call. Force relay-only mode in a test and verify audio passes in both directions.",
-      ["Hotel phone ring fine. Grug answer and get high quality silence.","Grug run coturn on public Linux box and give phones short passes. Phones try direct route first.","Hotel wall let both phones call box, block phones calling each other. Now Grug need handy box wherever family travel.","Realtime TURN lend relay for detour. Grug app still introduce two callers and decide who get in."],
-      "Give callers short Realtime TURN passes. Force relay in test and listen both ways.",
+      ["The hotel phone rings. You answer and hear nothing.","Run coturn on a public Linux machine. Give each phone a short pass to use it. Let them try connecting directly first.","The hotel may let both phones call a server while blocking calls between them. Can you find a server near the family as they travel?","Realtime TURN gives the call a way around the block. The app still introduces the two callers and decides who can join."],
+      "Give callers short-lived Realtime TURN passes. Make the test call go through the relay and check the sound both ways.",
       "realtime/turn/",
       "VoIP WebRTC NAT firewall ICE call audio"
     ],
@@ -246825,8 +247331,8 @@ window.FarmCloudflareBook=()=>({
       "A meeting server plus web and mobile libraries",
       ["The family wants one button to join a video call, a list of people in the room and a mute button that stays accurate.","Run a WebRTC media server on Linux. Keep a participant list in a separate service and send join, leave and mute updates to each client over a WebSocket.","After one phone reconnects, three screens disagree about who is muted. Give the call one shared meeting state and let all the clients subscribe to it.","RealtimeKit manages meetings and media with web and mobile SDKs and optional controls. Your backend checks membership, adds the participant and returns their join token."],
       "Use RealtimeKit for a family meeting and issue participant tokens only after checking membership. Test mute state and the roster after a reconnect.",
-      ["Family want join button, list of faces and big button for silencing blender.","Grug run WebRTC server on Linux with guest list. Send join and mute news over WebSocket.","Uncle reconnect and now three screens disagree about blender. Need one meeting book that all screens read.","RealtimeKit manage call and guest list, give phone and web code with ready buttons. Grug server check guest, add guest and hand back token."],
-      "Use RealtimeKit for family call. Check family before giving token and test guest list and mute after reconnect.",
+      ["The family needs a Join button, a list of faces and a quick way to mute the blender.","Run a WebRTC server on Linux. Use a WebSocket to tell everyone when a guest joins or mutes.","After someone reconnects, three phones disagree about who’s muted. Where can they check a shared list?","RealtimeKit manages the call and guest list and offers ready-made buttons. Your server checks the guest, adds them and gives them a token."],
+      "Use RealtimeKit for a family call. Check membership before giving out a token. After reconnecting, check the guest list and mute state.",
       "realtime/realtimekit/",
       "meeting conference participant video chat SDK UI Kit"
     ],
@@ -246835,8 +247341,8 @@ window.FarmCloudflareBook=()=>({
       "Postfix aliases and procmail",
       ["Wobot sends crash reports to one address. How do you find every report for a particular build without opening each message?","Point a Postfix alias at a local mailbox. Use procmail to pass reports to a script that saves attachments and indexes build numbers in SQLite.","Forwarding gets a human a copy, while indexing needs the original message as input. Let the rule for each address choose a destination or call a program.","Email Routing can forward incoming mail to a verified address or invoke an Email Worker’s email() handler. To search the reports later, have that code save and index them."],
       "Route Wobot crash mail to an Email Worker. Keep attachments private in R2 and index message IDs and build numbers in D1 for repeatable imports.",
-      ["Wobot send 40 letters about falling over. Grug want only ones from Tuesday build.","Grug give Postfix one address and let procmail feed script that save files and write build numbers in SQLite.","Sometimes Grug want letter delivered, sometimes Grug want machine to open it. Let address pick who get envelope.","Email Routing forward to verified address or call Email Worker via email(). Grug still need save and index letters to find Tuesday ones."],
-      "Feed Wobot reports to Email Worker. Save files privately in R2 and index build and message ID in D1 once per letter.",
+      ["Wobot sent 40 reports. You only want the ones from Tuesday’s build.","Give Postfix an address. Have procmail pass messages to a script that saves files and writes build numbers to SQLite.","Some addresses need a person to read the mail. Other addresses need a program to sort it.","Email Routing can send a message to a verified address or call an Email Worker’s email() handler. You still need to save the reports and make them easy to find."],
+      "Send Wobot reports to an Email Worker. Save files privately in R2. Record the build and message ID in D1 once per email.",
       "email-service/api/route-emails/email-handler/",
       "incoming inbound email-service SMTP mail filter aliases"
     ],
@@ -246845,8 +247351,8 @@ window.FarmCloudflareBook=()=>({
       "A transactional SMTP relay",
       ["An invited player needs a sign-in link in their email. The app must be able to start a new message.","Have the app hand mail to Postfix on localhost. Postfix can queue it and use an authenticated SMTP relay for delivery.","Receiving forwarded mail gives you no way to initiate that invitation. The app needs an outbound sender with permission to reach the intended recipients.","Email Sending is the outbound part of Cloudflare Email Service, in beta via Worker binding, REST or SMTP. Workers Free limits recipients to verified destination addresses in your account."],
       "Check the plan and sender domain before using Email Sending for invitations. Test with a verified destination and show a clear error if a recipient is ineligible.",
-      ["Friend need invitation. Checking inbox harder does not send one.","Grug give letter to local Postfix. Postfix line up letters and hand them to SMTP relay with login.","Mail slot good for getting letters. Need somebody who can carry new one out to friend’s address.","Email Sending in Cloudflare Email Service beta take mail by Worker binding, REST or SMTP. Workers Free only reach verified destinations on Grug account."],
-      "Check plan and sending domain for Email Sending. Try verified address and show reason if next friend cannot get mail.",
+      ["A friend needs an invitation. How do you send a new email from the app?","Give it to Postfix. It lines up messages and passes them to an SMTP server after signing in.","An inbox takes mail in. Who can carry a new invitation out to your friend?","Cloudflare Email Service offers Email Sending in beta through a Worker binding, REST or SMTP. Workers Free can reach only verified addresses on your account."],
+      "Check the plan and sending domain for Email Sending. Try a verified address. If another friend can’t get mail, show why.",
       "email-service/",
       "outbound invitation transactional email sendmail"
     ],
@@ -246855,8 +247361,8 @@ window.FarmCloudflareBook=()=>({
       "Headless Chrome and Playwright",
       ["The download page returns HTTP 200. On a narrow phone the Install button is underneath the footer.","Run npx playwright test on Linux with a 360-pixel viewport. Have Chrome load the page, try the button and take a screenshot.","curl can tell you the HTML arrived, yet only a browser lays out the finished page. To check after every release, keep a browser ready for the test script.","Browser Run, formerly Browser Rendering, runs headless Chrome remotely. Use a quick action for a screenshot or a browser session for a sequence of Playwright interactions."],
       "After deployment use Browser Run at 360 pixels wide. Verify the Install button is visible and clickable, check its target and save a screenshot.",
-      ["Server say 200. Grug see Install button hiding under footer.","Grug run npx playwright test with skinny Chrome window, try button and take picture.","curl can read word Install through wall. Finger cannot, so Grug need real browser after every push.","Browser Run, once called Browser Rendering, lend remote Chrome. Quick action take picture, Playwright session can try button too."],
-      "Use Browser Run after push. At 360 pixels try Install button, check where it goes and save picture.",
+      ["The site loads, but the bottom of the page covers the Install button.","Run npx playwright test with a narrow Chrome window. Try the button and take a screenshot.","curl can find the word Install even when your finger can’t reach it. Can you test in a real browser after each update?","Browser Run, formerly Browser Rendering, runs Chrome for you. A quick action can take a picture. A Playwright session can also try the button."],
+      "Use Browser Run after a push. At 360 pixels wide, try Install, check where it goes and save a screenshot.",
       "browser-run/",
       "browser rendering screenshot PDF Puppeteer CDP testing"
     ],
@@ -246865,8 +247371,8 @@ window.FarmCloudflareBook=()=>({
       "A GPU model server called over RPC",
       ["How can the book app turn each paragraph into a list of numbers representing its meaning?","Run an embedding model in a Python service on a Linux GPU machine. Send the paragraph to the service and save the returned vector with its paragraph ID.","Most days the GPU sits idle, then a new edition needs thousands of calls. Rent the calculation per request and leave the model loaded elsewhere.","Workers AI runs supported models on Cloudflare GPUs. Your Worker or other client selects an embedding model, sends text and stores the returned vectors."],
       "Use one Workers AI embedding model for both passages and queries. Record the model name and vector length with each batch so incompatible vectors never mix.",
-      ["Grug want turn paragraph into little row of numbers that remember what paragraph about.","Grug run Python model on Linux GPU box. Send words over, save numbers beside paragraph ID.","Expensive box sleep six months then eat whole book on Tuesday. Grug rather pay for Tuesday.","Workers AI run supported model on Cloudflare GPU. Grug choose model, send words and keep numbers."],
-      "Use same Workers AI model for book and question. Save model name and number of columns per batch.",
+      ["You want a short list of numbers that captures what a paragraph means.","Run a model in Python on a Linux machine with a GPU. Save the numbers beside each paragraph ID.","The machine might sit idle for months before it reads a whole book on Tuesday. Can you use one just for Tuesday?","Workers AI runs supported models on Cloudflare’s GPUs. Choose the model, send the words and save the numbers it gives back."],
+      "Use the same Workers AI model for the book and the question. Save its name and how many numbers it returns with each batch.",
       "workers-ai/",
       "inference embeddings text model machine learning GPU"
     ],
@@ -246875,8 +247381,8 @@ window.FarmCloudflareBook=()=>({
       "A reverse proxy for model APIs",
       ["A slow model makes three apps retry at once. Which app ran up the bill, and how many times did it ask?","Put an nginx reverse proxy in front of the model APIs. Count requests by app, record response times and limit how often each app can call.","If both the proxy and each app retry, a single question multiplies into many paid calls. Pick one place to count attempts, stop retries and choose a fallback.","AI Gateway can meter usage, rate-limit calls, retry, cache or switch models. Disable request and response body logging for private prompts while retaining usage metadata."],
       "Route model calls through AI Gateway with one bounded retry policy. Disable payload logging and confirm the logs contain usage counts without prompt or response text.",
-      ["Model take nap. Three apps keep asking if awake and bill get very awake.","Grug put nginx in middle to count calls by app, time each answer and slow down loud app.","If app retry three times and middle man retry too, Grug buy same question many times. Give one fellow retry budget.","AI Gateway count usage, slow calls, retry, cache or pick backup model. Turn off body logs so Grug count questions without keeping diary."],
-      "Give AI Gateway one retry budget. Switch off payload logs and check counts stay while question and answer disappear.",
+      ["The model stops answering. Three apps keep trying and the bill keeps rising.","Use nginx to count calls by app, time the replies and slow down the busiest app.","If the app tries three times and the server also tries three times, how many calls did you just pay for?","AI Gateway can count calls, slow them down, retry, reuse answers or switch models. Turn off message logging to count requests without saving what people said."],
+      "Set one retry limit in AI Gateway. Turn off payload logs. Check that counts remain and the questions and answers are gone.",
       "ai-gateway/",
       "proxy model providers token cost inference fallback rate limits"
     ],
@@ -246885,8 +247391,8 @@ window.FarmCloudflareBook=()=>({
       "A FAISS nearest-neighbor index",
       ["Someone searches the book for “getting steeper”. The paragraph they want says “increasing slope”.","On Linux, turn each paragraph and question into vectors using one model. Load the paragraphs into FAISS and ask for the five closest matches to each question.","Scanning every paragraph per query gets slow, and maintaining an index on every server means updating each copy. Share one index that returns IDs for the closest matches.","Vectorize stores and searches vectors you supply. Your code embeds the question, then uses the returned IDs to fetch the actual paragraphs from a store such as D1."],
       "Index paragraph vectors by stable ID in Vectorize. Embed “getting steeper” with the same model and fetch the top five passages from D1 to check relevance.",
-      ["Grug type “getting steeper”. Book say “increasing slope” and grep shrug.","Grug turn paragraphs and question into numbers with same model. Ask FAISS on Linux which five rows sit closest.","Whole book scan take long time. Keeping fresh copy on every box take longer, so share one lookup table and get page numbers back.","Vectorize keep vectors and find neighbors. Grug still make question vector and use matching IDs to get real words from D1."],
-      "Put passage vectors in Vectorize. Use same model for question and read five nearest hits from D1.",
+      ["You search for “getting steeper.” The book says “increasing slope.” A word search misses it.","Use one model to turn each paragraph and your question into lists of numbers. Ask FAISS on Linux for the five closest lists.","Scanning a whole book takes time. Can several computers share one lookup table that returns page IDs?","Vectorize stores those lists, called vectors, and finds nearby ones. You still make the question vector and use the matching IDs to read the words in D1."],
+      "Store passage vectors in Vectorize. Use the same model for questions. Read the five closest passages from D1.",
       "vectorize/",
       "vector search embedding similarity semantic search KNN ANN"
     ],
@@ -246895,8 +247401,8 @@ window.FarmCloudflareBook=()=>({
       "A document crawler, indexer and search service",
       ["A player asks “How do I get back home?” The instructions live somewhere in a growing set of game manuals.","On Linux, extract the text, split it by heading and build a search index with links back to each page. Run a script after every edit to refresh it.","One renamed page can leave stale passages in the results. Make one service responsible for following the collection, updating its index and returning relevant sections.","AI Search indexes uploaded documents, a website or a connected R2 bucket and accepts natural-language questions. For external sources, allow time for changes to sync."],
       "Connect the published R2 manuals to AI Search. Link each hit to its source and verify an edited travel instruction replaces the old one after sync.",
-      ["Grug lost in game. Manual on how to get home also lost.","Grug split Linux text files by heading, index each piece and keep link home to page. Run again after edits.","Somebody move page and old directions still send Grug into sea. Need one librarian who revisits shelf and fixes index.","AI Search read uploaded files, website or R2 bucket and find passages from plain question. Changed outside pages need time to sync."],
-      "Give AI Search published R2 manuals. Link hits to pages and check new directions after sync.",
+      ["You’re lost in the game. Now you can’t find the page that tells you how to get home.","Split the manual at each heading. Make a search index with a link to each page. Update it after edits.","If someone moves a page, an old link may send you in circles. Can the search tool check the pages again for you?","AI Search can read uploaded files, a website or an R2 bucket. Ask a question in ordinary words to find passages. Edits can take time to show up."],
+      "Give AI Search the published manuals in R2. Link results to the right pages. After the next sync, check that revised directions appear.",
       "ai-search/",
       "RAG retrieval AutoRAG semantic documents knowledge base crawler"
     ],
@@ -246905,8 +247411,8 @@ window.FarmCloudflareBook=()=>({
       "curl and diff for watching public pages",
       ["Did the vendor change its release instructions this morning? Yesterday’s copy of the manual cannot tell you.","Keep a list of vendor pages, download them with curl and use diff to spot changes.","The new announcement may live at a URL you have never seen. Ask a public search index for candidate pages, then read the original before drawing a conclusion.","Web Search API goes through AI Gateway and returns titles, links and descriptions. Fetch the vendor’s page separately for the full instructions."],
       "Use Web Search API to locate the latest vendor release notes. Open the original, verify its date and link the exact section that changed.",
-      ["Did vendor move button this morning? Yesterday’s manual very sure it did not.","Grug keep list of pages, get each with curl and use diff to spot edits.","Brand new page missing from list because brand new. Ask big index for likely links, then go read page.","Web Search API go through AI Gateway and give title, URL and little description. Grug open original because little description might drop word “never”."],
-      "Find latest notes with Web Search API. Open vendor page, check date and link changed part.",
+      ["Did the company move that button this morning? Yesterday’s guide can’t tell you.","Keep a list of pages. Get each page with curl and use diff to spot changes.","A brand-new page won’t be on yesterday’s list. Where else could you look for links?","The Web Search API uses AI Gateway to return titles, links and short descriptions. Read the page itself. A short description can miss a word like “never.”"],
+      "Find the latest release notes with the Web Search API. Read the company’s page, check the date and link to the change.",
       "web-search/",
       "internet search engine web results curl jq live information"
     ],
@@ -246915,8 +247421,8 @@ window.FarmCloudflareBook=()=>({
       "A daemon with SQLite, timers and live clients",
       ["Two people follow the same Ancestral release. After a phone reconnects, both should see which checks passed and when to try the next one.","Run a small Linux daemon per project. Store checks in SQLite, set a timer for the next poll and send changes over WebSockets.","Now a process restart loses the timer and every client needs to find the correct project again. Give each project a stable address with saved state and scheduled work.","The Agents SDK runs each agent on a Durable Object and provides state, scheduling, tools and live connections. Add a model if the agent needs to choose its next action."],
       "Create one Agents SDK instance per project. Persist release checks and the next check time, then verify two reconnecting clients see the same history.",
-      ["Jason see check pass. Ramya reopen phone and see check still thinking.","Grug run little program per project with SQLite notebook, timer and WebSocket to each phone.","Program restart, timer gone, phones asking which program is theirs. Give each project permanent address with notebook and clock.","Agents SDK give each agent a Durable Object with memory, jobs, tools and live lines. Add model if Grug want helper to decide what next."],
-      "Give each project own Agents SDK instance. Save checks and next time, then reconnect both phones and compare.",
+      ["Jason sees that a check passed. Ramya opens her phone and sees it still running.","Give each project a program with a SQLite file, a timer and a WebSocket for each phone.","If the program stops, the timer disappears. How do both phones find the project again and see the same result?","The Agents SDK gives each agent a Durable Object with stored data, jobs, tools and live connections. Add a model if you want help choosing the next step."],
+      "Give each project its own Agents SDK instance. Save the check results and the next run time. Reconnect both phones and compare their screens.",
       "agents/",
       "agent memory durable state scheduling tool calling WebSockets"
     ],
@@ -246925,8 +247431,8 @@ window.FarmCloudflareBook=()=>({
       "A disposable Linux container with exec()",
       ["A generated music project comes with a Makefile and a native program that turns notes into a PDF. You want just the score back.","Build a Linux image with the compiler and music tools. Run each build in a fresh container with networking off and copy out the requested file.","A fresh directory alone still exposes the build machine’s environment. Give each job its own short-lived Linux environment, limit what it can reach and inspect what comes out.","Cloudflare Sandboxes can start a Linux container from your image and run commands through exec(). Keep credentials outside, limit network access and validate the exported file."],
       "Give each score build a fresh Linux sandbox with tools preinstalled and Internet disabled. Enforce a timeout, validate the PDF and export only that file.",
-      ["Strange Makefile promise sheet music. Grug want PDF and would like rest of computer back.","Grug pack Linux image with music tools, start fresh container with network off, run make and take out score.","New folder still share machine and secrets. Give job own little machine for one song and check what it hands back.","Cloudflare Sandboxes start Linux container from Grug image and run commands with exec(). Keep keys outside, Internet off and check PDF before keeping."],
-      "Give build fresh Linux sandbox with tools inside, no Internet and short clock. Check PDF and keep only PDF.",
+      ["A Makefile promises to turn a song into a PDF. How do you keep the rest of your computer out of reach?","Pack the music tools in a Linux image. Start a fresh container with the network off, run make and take out the score.","A new folder still shares your machine. Could each job get its own space and return only the finished file?","Cloudflare Sandboxes runs a Linux container from your image and can use exec() to run commands. Keep keys outside, turn off network access and check the PDF before keeping it."],
+      "Give each build a fresh Linux sandbox with the tools it needs. Set a short time limit and no internet access. Check the PDF and keep only that file.",
       "sandbox/",
       "Sandbox SDK native binaries shell container image isolated environment Docker"
     ],
@@ -246935,8 +247441,8 @@ window.FarmCloudflareBook=()=>({
       "A separate script interpreter per job",
       ["A player wants a custom scoring rule for a round of foosball. The rule needs the goals and the clock, with no access to the rest of the save.","Start a separate JavaScript interpreter for the rule. Pipe in a copy of the match data and read back a number.","A new process can still inherit files, credentials and network access. Load the rule in an isolated runtime and explicitly give it only the inputs and operations it needs.","Dynamic Workers load JavaScript, Python or WebAssembly at runtime in a separate Worker. Set globalOutbound to null to block direct network calls, and use a Linux container for native binaries."],
       "Run each scoring rule in a Dynamic Worker with globalOutbound set to null. Pass only a match snapshot, bound CPU use and reject scores outside the allowed range.",
-      ["Player bring own foosball rule. Rule need goals and clock, no reason to meet family address book.","Grug start separate interpreter, feed copy of match and ask for one number back.","New process might still have keys and phone line. Give rule empty room, score slip and pencil.","Dynamic Workers load JavaScript, Python or Wasm in separate Worker. Set globalOutbound to null to cut direct calls, use Linux container for native tools."],
-      "Run rule in Dynamic Worker with globalOutbound set to null. Give only match copy, limit CPU and check number before keeping.",
+      ["A player brings a new foosball rule. It needs the goals and clock. Does it need the family address book?","Start a separate interpreter. Send a copy of the match and ask for a number back.","A new process might still have keys and network access. How do you let the rule see only the score and clock?","Dynamic Workers can load JavaScript, Python or Wasm in a separate Worker. Set globalOutbound to null to stop direct calls out. Use a Linux container for native tools."],
+      "Run the rule in a Dynamic Worker with globalOutbound set to null. Give it only the match data it needs. Limit CPU time and check the number it returns.",
       "dynamic-workers/",
       "untrusted scripts isolates runtime loader Python Wasm JavaScript egress"
     ],
@@ -246945,8 +247451,8 @@ window.FarmCloudflareBook=()=>({
       "BIND named and its zone file",
       ["Give every phone one address for app downloads even when you move the files to a new machine.","Put the server’s IP and downloads.ld0.org in /etc/hosts on a Linux machine. Try getent hosts downloads.ld0.org.","That fixes one machine. Give the whole internet one place to ask who controls this name and what its address is.","DNS is the lookup system and a zone is the part of the naming tree you manage together. Change one A record in Cloudflare DNS and other machines pick up the new address as cached answers expire."],
       "Add a downloads hostname in the ld0.org zone. Preserve all existing mail records.",
-      ["Grug move download box. Every phone still knock on old box.","Grug write new number beside downloads.ld0.org in /etc/hosts. Linux box happy.","Other phone never read Grug’s file. Make one answer phones can ask for.","DNS do asking, zone hold names Grug control. Change A record in Cloudflare DNS once and wait for old answers to expire."],
-      "Add downloads hostname in ld0.org zone. Leave mail records alone.",
+      ["You moved the download server. Why are phones still going to the old one?","Put the new address beside downloads.ld0.org in /etc/hosts. That fixes this computer.","The phone never reads your computer’s file. Where can every phone ask for the new address?","DNS answers those questions. A zone holds the names you control. Change the A record in Cloudflare DNS and give old answers time to expire."],
+      "Add the downloads name in the ld0.org zone. Leave mail records alone.",
       "dns/zone-setups/",
       "dig getent /etc/hosts A AAAA CNAME MX TTL nameserver hostname"
     ],
@@ -246955,8 +247461,8 @@ window.FarmCloudflareBook=()=>({
       "nginx proxy_pass to an upstream",
       ["You want people to download music through a front server while mail still goes straight to the mail machine.","Point the music hostname at nginx and use proxy_pass to fetch tracks from a private file server. Give the mail hostname its own address.","You now maintain a public web server just to forward requests. Could the service that answers address lookups choose which hosts get a middleman?","Cloudflare’s Proxy status does that per record. Orange sends supported web traffic through Cloudflare to the origin, the server with the files, while gray gives clients a direct DNS answer."],
       "Proxy the website through Cloudflare, keep the mail host DNS only and check both with dig.",
-      ["Grug want music served at front desk. Mailman should go straight to mail room.","Grug point music name at nginx. proxy_pass fetch song from box in back.","Now Grug babysit front desk too. What if address book send music callers to somebody else’s desk?","Cloudflare Proxy status pick route. Orange send web request through Cloudflare to origin box when song needed, gray give direct address for mail."],
-      "Proxy website. Keep mail host DNS only. Check both with dig.",
+      ["You want a middleman for music, while mail should go straight to the mail server.","Point the music address to nginx. Use proxy_pass to fetch songs from the machine behind it.","That leaves you in charge of another machine. Could the address book send listeners to a service that does the job for you?","Cloudflare’s orange cloud sends web requests through Cloudflare to the original server when needed. The gray cloud gives out the direct address, useful for mail."],
+      "Proxy the website. Leave the mail host on DNS only. Check both addresses with dig.",
       "dns/proxy-status/",
       "orange cloud gray grey DNS only proxied reverse proxy dig mail"
     ],
@@ -246965,8 +247471,8 @@ window.FarmCloudflareBook=()=>({
       "nginx proxy_ssl_verify on",
       ["The browser shows a padlock when downloading a build. How do you know the front server got the file from the right machine?","Use HTTPS for the upstream in nginx. Set proxy_ssl_verify on, configure a trusted CA bundle and match the certificate to the upstream hostname.","Encrypting the browser connection covers only the first hop. The middleman must check who answers on the second one too.","Cloudflare Full (strict) TLS checks the origin certificate’s name, dates and issuer on the second HTTPS connection. An expired certificate can stop downloads."],
       "Verify the origin certificate before enabling Full (strict), then test the HTTPS path and redirect HTTP.",
-      ["Padlock on phone. Who check box behind first box?","Grug tell nginx use HTTPS upstream and turn proxy_ssl_verify on. Give it trusted issuers and expected name.","First padlock guard first trip. Second trip need own check or wrong box can send song.","Full (strict) TLS make Cloudflare check name, dates and issuer at origin. Expired paper, no song."],
-      "Verify origin certificate. Enable Full (strict). Test HTTPS and redirect HTTP.",
+      ["The phone shows a padlock. Who checks the next connection, from Cloudflare to your server?","Tell nginx to use HTTPS for the next hop. Turn on proxy_ssl_verify. Set the expected name and trusted issuers.","Each part of the trip needs its own check. Otherwise the wrong machine might answer the second call.","Full (strict) TLS has Cloudflare check the name, dates and issuer on the original server’s certificate. An expired certificate stops the request."],
+      "Check the server certificate. Enable Full (strict). Try HTTPS and check that HTTP sends you to HTTPS.",
       "ssl/origin-configuration/ssl-modes/full-strict/",
       "ssl certificate HTTPS CA origin nginx proxy_ssl_verify"
     ],
@@ -246975,8 +247481,8 @@ window.FarmCloudflareBook=()=>({
       "Varnish or nginx proxy_cache",
       ["Everyone in Seoul downloads the same large game build from Texas. Only the tiny file naming today’s build changes every day.","Use nginx proxy_cache near the players. Reuse each versioned file and fetch the current release list fresh.","A copy in one city helps one city. You need many nearby copies and a rule about which answers may get old.","Cloudflare’s CDN stores copies near users. Cache Rules decide which responses qualify and how long they stay fresh, so keep changing manifests and private data out of the shared cache."],
       "Cache versioned APKs aggressively. Bypass caching for the current update manifest and private responses.",
-      ["Seoul ask Texas for same giant game a thousand times. Little list of latest builds change tomorrow.","Grug put nginx proxy_cache in Seoul. Keep numbered game, fetch little list fresh.","Now London ask Texas too. Grug need many cupboards and one rule for what goes in.","Cloudflare CDN supply nearby cupboards. Cache Rules keep numbered game long time and skip private stuff and changing list."],
-      "Cache versioned APKs long time. Bypass cache for current update manifest and private responses.",
+      ["Seoul keeps asking Texas for the same large game. Only the small list of latest builds changes tomorrow.","Use nginx proxy_cache in Seoul. Keep the numbered game file and get a fresh list when needed.","What about London? Can you use one rule to decide what’s worth keeping near players everywhere?","Cloudflare’s CDN provides nearby copies. Cache Rules can keep numbered builds for a long time and skip private replies and the changing list."],
+      "Cache versioned APKs for a long time. Skip the cache for the latest update list and private replies.",
       "cache/how-to/cache-rules/",
       "TTL stale Varnish cache-control bypass APK purge"
     ],
@@ -246985,8 +247491,8 @@ window.FarmCloudflareBook=()=>({
       "nginx return 301",
       ["An old bookmark points to /get. You want the browser to show /downloads instead and keep the chosen language.","Put return 301 /downloads$is_args$args inside nginx’s exact /get location. Check the Location header with curl -I.","Keeping an old server around just to say where the new page lives is expensive. Answer before the request travels there.","Single Redirects sends a redirect at Cloudflare’s edge for a matching proxied URL. Enable query preservation and the browser follows the new address with its language setting."],
       "Redirect /get to /downloads with Single Redirects. Preserve the query string and check the Location header for a language parameter.",
-      ["Grug send /get link to family. Grug move page to /downloads five minutes later.","nginx answer old path with return 301 /downloads$is_args$args. Browser follow, language choice come too.","Grug keep whole old box alive to say “go over there.” Let first stop say it.","Cloudflare Single Redirects give browser new address at edge. Turn on Preserve query string so Grandma still read in Chinese."],
-      "Send /get to /downloads. Keep query string and check language choice survive.",
+      ["You sent the family a link to /get, then moved the page to /downloads.","Have nginx reply with return 301 /downloads$is_args$args. The browser follows the new address and takes the language choice along.","Do you need the old server just to tell people the page has moved?","Cloudflare Single Redirects can give the browser the new address right away. Turn on Preserve query string to keep choices like Chinese."],
+      "Send /get to /downloads. Keep the query string. Check that the language choice survives the trip.",
       "rules/url-forwarding/single-redirects/",
       "301 302 Location URL forwarding nginx rewrite query string"
     ],
@@ -246995,8 +247501,8 @@ window.FarmCloudflareBook=()=>({
       "ModSecurity in front of nginx",
       ["A public download URL needs only GET and HEAD. Other request methods still reach the app.","Have nginx check the path and method before forwarding. For this path, return 405 for any method outside that pair.","Repeat this on six servers and the seventh can miss the rule. Put a shared request inspection step in front of them.","The Cloudflare Web Application Firewall (WAF) can block a request by path and method with a custom rule. Managed rules cover common threats, while your app still checks permissions."],
       "Block unexpected methods on the download endpoint while keeping HEAD and GET working.",
-      ["Download door supposed to hand out files. Somebody keep asking door to do other jobs.","Grug tell nginx check path and method. GET and HEAD go through, rest get 405.","Grug set rule on six boxes. Of course box seven just arrived.","Cloudflare WAF check requests before boxes. Custom rule block wrong methods here, managed rules catch common trouble, app still check who allowed."],
-      "Allow GET and HEAD on download endpoint. Block other methods there.",
+      ["A download link only needs to hand out files. What should happen if someone asks it to do something else?","Check the path and method in nginx. Allow GET and HEAD. Reply with 405 for other methods.","You set up six servers. Now a seventh arrives. Could you apply the rule once before requests reach any of them?","The Cloudflare WAF checks requests on the way in. Custom rules can block the wrong methods. Managed rules catch common problems. The app still checks who has permission."],
+      "Allow GET and HEAD on the download path. Block other methods just on that path.",
       "waf/",
       "HTTP method HEAD GET security filtering ModSecurity custom managed"
     ],
@@ -247005,8 +247511,8 @@ window.FarmCloudflareBook=()=>({
       "nginx limit_req and limit_req_zone",
       ["A broken phone retries sign-in hundreds of times a minute. Each try can send another text.","Use nginx limit_req_zone with a client IP as the key and limit_req on the sign-in path. Allow a small burst for ordinary retries.","The retry storm still consumes your bandwidth. Move the counter closer to the caller and decide how to treat several people behind one router.","Cloudflare rate limiting rules count matching requests over a time window and can block excess attempts. Keep exact billing limits in the app because distributed counts can lag."],
       "Rate-limit bursts of login attempts by IP. Allow for legitimate users behind a shared NAT.",
-      ["One phone forget when to stop asking for code. Text bill remember.","Grug put nginx limit_req on login. Count by IP, allow little burst.","Flood still reach Grug’s wire. Count earlier, and remember whole family share one IP.","Cloudflare rate limiting rules count matching tries per time window and block extras. Count can lag, so Grug keep exact coin count in app."],
-      "Limit login bursts by IP. Remember whole family can share one public IP.",
+      ["One phone keeps asking for a login code. Every text costs money.","Use nginx limit_req to count requests from each IP address. Allow a small burst.","The requests still reach your server. Could you count them sooner? A whole family may share one IP address.","Cloudflare rate limiting rules count matching requests over time and can block extras. Counts can lag. Have the app keep track of exact spending limits."],
+      "Limit bursts of login attempts by IP address. Account for families that share one public address.",
       "waf/rate-limiting-rules/",
       "limit_req_zone throttle burst NAT abuse 429 quota"
     ],
@@ -247015,8 +247521,8 @@ window.FarmCloudflareBook=()=>({
       "CAPTCHA plus a server-side verification call",
       ["You open sign-up to the public and wake up to a thousand fake accounts.","Show a challenge in the form. Have the Linux backend check the answer against a one-use value stored in the session before creating an account.","Now you maintain a puzzle that strangers practice solving. Let a specialist issue a short-lived receipt your backend can check independently.","Turnstile’s widget issues a single-use token valid for five minutes. Verify it with Siteverify on the server and check hostname and action before proceeding with the usual identity checks."],
       "Validate each Turnstile token once with Siteverify on the backend. Require success, expected hostname and action before processing sign-up.",
-      ["Grug open sign-up before sleep. Wake with thousand new friends named 74728.","Grug ask puzzle and keep answer in server session. Check once before making account.","Now Grug work full time inventing puzzles. Let puzzle expert hand out tickets server can check.","Turnstile ticket good once for five minutes. Server ask Siteverify, check hostname and action, then still find out which friend this is."],
-      "Add Turnstile to public signup. Verify success, hostname and expected action on server.",
+      ["You open sign-up before bed. By morning you have a thousand new friends with the same name.","Make a puzzle. Store its answer in the session. Check it once before creating an account.","Could another service handle the puzzle and give your server a ticket to check?","A Turnstile ticket works once and lasts five minutes. Ask Siteverify to check it. Check the hostname and action too. You still need to find out who the person is."],
+      "Add Turnstile to public sign-up. Check success, hostname and the expected action on the server.",
       "turnstile/get-started/server-side-validation/",
       "CAPTCHA bot form signup token Siteverify challenge"
     ],
@@ -247025,8 +247531,8 @@ window.FarmCloudflareBook=()=>({
       "nginx auth_request plus an identity provider",
       ["Only three family members should reach the release dashboard. The build viewer and the log viewer are separate apps.","Put nginx in front of both. Have auth_request ask one sign-in service whether this person may enter.","Every new tool needs the same guard, and a direct link to a backend can skip it. Make each app require proof the shared guard admitted this request.","Cloudflare Access checks identity against policy and issues an application token. Validate it at the origin and keep decisions like who can publish inside the app."],
       "Restrict the release dashboard to approved accounts with Cloudflare Access. Verify the application token at the origin and confirm direct requests without it fail.",
-      ["Three people may see release tools. Grug have two tools and somehow four login screens.","Grug put nginx in front. auth_request ask same guard who may come in.","Someone know side door to box. Make box demand signed pass even at side door.","Cloudflare Access check identity and rules, then issue pass. Origin verify pass, app decide who may push big red button."],
-      "Require Access for approved dashboard accounts. Check pass at origin and test door with no pass.",
+      ["Only three people need the release tools. Do they need a separate login screen for every tool?","Put nginx in front. Use auth_request to ask one service who can come in.","What if someone goes straight to the server? The server needs to check a signed pass even then.","Cloudflare Access checks the visitor and your rules. It issues a pass. The original server checks that pass. The app decides who can publish a release."],
+      "Require Access for approved dashboard accounts. Check the pass at the server and test a visit without one.",
       "cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/",
       "login auth proxy private password sign-in SSO identity provider Zero Trust JWT"
     ],
@@ -247035,8 +247541,8 @@ window.FarmCloudflareBook=()=>({
       "ssh -R managed by systemd",
       ["You want to check a dashboard running on a home machine from the airport. Your router won’t accept new inbound connections.","From home, run ssh -N -R 9000:localhost:8080 relay. The relay can now reach your dashboard on its own loopback port 9000.","The home machine can call out, so keep that direction. Delegate the public relay and have a local daemon reconnect when the link drops.","Cloudflare Tunnel provides the route and cloudflared maintains outbound connections from your machine. Add Access for a private dashboard and keep the host awake."],
       "Expose localhost port 8080 through Tunnel and require Access before anyone can reach the admin panel.",
-      ["Grug at airport, dashboard at home. Router say no visitors.","Home box run ssh -N -R 9000:localhost:8080 relay. Relay ask own port 9000 and reach home port 8080.","Home can call out fine. Let little daemon keep calling out and somebody else run relay.","Cloudflare Tunnel give route, cloudflared keep outbound connections. Put Access on dashboard and tell home box no naps."],
-      "Tunnel localhost port 8080. Require Access for admin panel.",
+      ["You’re at the airport. The dashboard is at home and the router blocks calls coming in.","From home, run ssh -N -R 9000:localhost:8080 relay. Port 9000 on the relay now reaches port 8080 at home.","Your home computer can call out. Can a small program keep that connection open while someone else runs the relay?","Cloudflare Tunnel gives you a route. The cloudflared program keeps connections open from home. Put Access on the dashboard and keep the home computer awake."],
+      "Connect the Tunnel to port 8080 on localhost. Require Access for the admin panel.",
       "tunnel/",
       "ssh -R reverse tunnel NAT localhost port forwarding systemd outbound"
     ],
@@ -247045,8 +247551,8 @@ window.FarmCloudflareBook=()=>({
       "HAProxy with health checks",
       ["The main download server has stopped answering. A second machine already has the same signed builds.","Configure HAProxy to probe /health on both machines and mark the second one as a backup. Forward new requests there if the first fails.","Now the one machine running HAProxy can take down both downloads. Move the checks and choice of destination out to several locations.","Cloudflare Load Balancing monitors endpoints and steers requests between pools according to health and policy. You still have to keep both sets of files in sync."],
       "Probe /health on both origins and fail over if the primary goes down.",
-      ["Main download box dead. Spare box full of perfectly good copies, doing nothing.","Grug tell HAProxy check /health and use spare if main box sick.","HAProxy box also mortal. Ask several places to check and send visitors to good box.","Cloudflare Load Balancing watch groups of boxes and pick healthy destination. Grug still put same files on both."],
-      "Probe /health on both origins. Fail over when primary down.",
+      ["The main download server stops working. The spare has all the files. How do you send people there?","Tell HAProxy to check /health and use the spare when the main server fails.","HAProxy can fail too. Can several places check the servers and send people to one that works?","Cloudflare Load Balancing checks groups of servers and chooses a healthy one. You still need to put the same files on both servers."],
+      "Check /health on both servers. Switch to the spare when the main server goes down.",
       "load-balancing/",
       "failover health checks HAProxy backup pool redundancy"
     ],
@@ -247055,8 +247561,8 @@ window.FarmCloudflareBook=()=>({
       "nginx stream for UDP or HAProxy in TCP mode",
       ["Your multiplayer server receives player movement as UDP packets. A regular website proxy expects HTTP requests.","Configure nginx stream with listen 9000 udp and forward packets to the game daemon. The client can keep speaking the same protocol.","The relay now absorbs every burst of game traffic on one network link. Move that relay onto a larger network that understands packets without needing URLs.","Cloudflare Spectrum proxies supported TCP connections or UDP flows to a listener. Check the plan and port first, especially for a custom game protocol."],
       "Check the Spectrum plan, protocol and port before proxying the existing UDP game server. Verify gameplay through the proxy.",
-      ["Player send little UDP packet saying “moved left.” Web proxy ask where URL went.","Grug use nginx stream with listen 9000 udp. Forward packets to game box.","Big crowd still fill one wire to relay. Need big network to pass packets without asking for web page.","Cloudflare Spectrum forward TCP or UDP to listening box. Check plan covers game port before promising everyone can play."],
-      "Check plan before putting UDP game server behind Spectrum.",
+      ["A game sends a UDP packet that means “move left.” A web proxy expects a URL. What now?","Use nginx stream with listen 9000 udp to pass packets to the game server.","One relay can run out of room for a big crowd. Can a larger network pass the packets along?","Cloudflare Spectrum forwards TCP or UDP to a listening server. Check whether your plan includes the game’s port and protocol."],
+      "Check the plan before putting the UDP game server behind Spectrum.",
       "spectrum/",
       "TCP UDP network L4 HAProxy stream port game DDoS"
     ],
@@ -247065,8 +247571,8 @@ window.FarmCloudflareBook=()=>({
       "A command-line client for the control plane",
       ["Before changing ld0.org, list the records that already point at the download service.","A shell script can call the provider’s API with curl and filter each JSON page with jq.","Every new resource needs another endpoint, another set of arguments and another script. Give those operations consistent command names and help text.","The Cloudflare CLI, cf, covers account resources and app development. Try cf dns records list --zone ld0.org and check for additional pages."],
       "Identify the project’s configured CLI and account, then list DNS records for ld0.org across all pages. Report proposed changes without applying them.",
-      ["Grug want know where download names point before touching anything.","Grug use curl to ask API, jq to sift answers. Repeat for next page.","One script per kind of thing. Grug now need script to find script.","Cloudflare CLI called cf give commands for many things. Try cf dns records list --zone ld0.org and remember answers can have more pages."],
-      "Check CLI and account. List all pages of DNS records for ld0.org and show plan before changing anything.",
+      ["Before you move any downloads, where do the names point today?","Use curl to ask the API and jq to sort through the answer. Repeat for every page.","You could end up writing a script just to find all your other scripts. Can you use one command instead?","Cloudflare’s command-line tool is called cf. Try cf dns records list --zone ld0.org. Look for extra pages of results."],
+      "Check the tool and account. Read every page of DNS records for ld0.org. Show the plan before changing anything.",
       "cf/get-started/resources/",
       "curl jq shell terminal zones cf dns records list command line API"
     ],
@@ -247075,8 +247581,8 @@ window.FarmCloudflareBook=()=>({
       "make, a dev server and deployment scripts",
       ["You changed the update endpoint. You want to try it locally and then publish the same code to a test address.","Give a Makefile three targets. Run a local HTTP server with make dev, publish with make deploy and watch logs with make tail.","An ordinary server can behave differently from the hosted runtime. Have one tool read the project configuration and reproduce the target APIs locally.","Wrangler is a CLI for Workers projects. Use npx wrangler dev to test locally, wrangler deploy to publish and wrangler tail to inspect live requests."],
       "Run npx wrangler dev for local testing, then deploy with Wrangler to staging and verify the response.",
-      ["Grug fix update button. Grug prefer first test subject be Grug.","Grug make three Makefile targets. dev run server, deploy send code, tail watch trouble.","Local server lack some tricks real server do. Need tool that read same settings and speak same APIs.","Wrangler read project config for Workers. Run npx wrangler dev to try, wrangler deploy to ship and wrangler tail to watch."],
-      "Run npx wrangler dev. Test locally. Deploy to staging with Wrangler and verify response.",
+      ["You fixed the Update button. How do you try it before anyone else does?","Make three commands. Have dev run a server, deploy send the code and tail show what happened.","Your laptop might be missing features that the real service has. Is there a tool that reads the same settings as the live app?","Wrangler reads your Worker’s settings. Use npx wrangler dev to try it, wrangler deploy to send it and wrangler tail to watch it run."],
+      "Run npx wrangler dev and test locally. Use Wrangler to deploy to the test site. Check the reply.",
       "workers/wrangler/",
       "make command line CLI wrangler.toml wrangler.jsonc server localhost dev deploy tail"
     ],
@@ -247085,8 +247591,8 @@ window.FarmCloudflareBook=()=>({
       "Git post-receive hook plus make",
       ["You pushed a fix to master from a phone. The site still runs yesterday’s code because the build laptop is closed.","On a Git server, let a post-receive hook check out the pushed commit and run make test && make deploy for master.","That works as long as someone maintains the build machine. Have a hosted runner listen for a push, check out the exact commit and record the result.","Workers Builds connects a Git repository to a Worker. Choose the production branch, project directory and commands, then verify the live commit after the build."],
       "Configure Workers Builds for the master branch and the app’s root directory. Include the Git SHA in the version endpoint and verify it after deployment.",
-      ["Grug push fix from phone. Laptop asleep, old bug wide awake.","Git server hook see master change. Check out commit and run make test && make deploy.","Grug now own build machine and its many opinions. Want somebody else run commands on each push and keep result.","Workers Builds watch Git branch and run build and deploy commands in chosen folder. Grug still check live commit."],
-      "Build from GitHub master. Show Git SHA at version endpoint. Check after deploy.",
+      ["You push a fix from your phone. Your laptop is asleep. Who builds the update?","A Git hook watches master. It checks out the change and runs make test && make deploy.","Now you need to look after a build computer. Could a service run those commands and keep the results?","Workers Builds watches a Git branch. It runs your build and deploy commands in the folder you choose. Check which commit is actually live afterward."],
+      "Build from GitHub master. Have the version page show the Git SHA. Check it after each release.",
       "workers/ci-cd/builds/",
       "GitHub GitLab CI CD continuous integration git push deployment hook master"
     ],
@@ -247095,8 +247601,8 @@ window.FarmCloudflareBook=()=>({
       "Separate systemd units and config files",
       ["You need to test saving a fake family profile without putting it into the live game.","Run two systemd units from the same binary. Give each its own EnvironmentFile, database and service account.","Changing only the hostname can leave both processes writing to the same database. Make one explicit choice select the whole set of resources.","Wrangler environments define named deployment targets in one config. Use --env staging and give that target separate database and bucket bindings plus its own secrets."],
       "Give staging a separate database, bucket and credentials. Check the target before deploying with --env staging.",
-      ["Grug make test family named Potato. Grug prefer Potato stay out of real family.","Same program, two systemd units. Each get own settings, database and keys.","Different front door can still lead to same kitchen. Pick all test resources together.","Wrangler environments let Grug pick --env staging. Give staging own database, bucket and secrets or Potato move in."],
-      "Give staging own database, bucket and credentials. Check target before deploy with --env staging.",
+      ["You make a test family named Potato. How do you keep them out of the real family album?","Run two systemd services with the same program. Give each one its own settings, database and keys.","Two different addresses can still lead to the same database. How do you choose all the test resources together?","Use --env staging to pick a Wrangler environment. Give it a separate database, bucket and secrets so test photos stay in the test album."],
+      "Give staging its own database, bucket and keys. Check the target before you deploy with --env staging.",
       "workers/wrangler/environments/",
       "staging production dev testing config env EnvironmentFile bindings"
     ],
@@ -247105,8 +247611,8 @@ window.FarmCloudflareBook=()=>({
       "systemd LoadCredential or protected environment variables",
       ["The music service needs an API key. Anyone with a copy of the phone app can inspect the files you ship.","Keep the key on the Linux server with systemd LoadCredential. Have the backend read it from its credentials directory and make the API call.","Your hosted code has no machine where you can install that file. Supply the value separately from the source whenever the service runs.","Workers Secrets stores encrypted values and exposes them to server code as bindings. Set one with npx wrangler secret put MUSIC_KEY and read env.MUSIC_KEY in the Worker."],
       "Configure the upstream API key with npx wrangler secret put MUSIC_KEY for the intended environment. Keep the value out of Git, phone bundles and logs.",
-      ["Music service want key. Grug almost mail key to every phone on Earth.","Grug keep key on server with systemd LoadCredential. Server read key and make call.","Rented code have no box where Grug put file. Need private delivery straight to running code.","Workers Secrets store encrypted key. Use npx wrangler secret put MUSIC_KEY, then server read env.MUSIC_KEY and keep mouth shut."],
-      "Use npx wrangler secret put MUSIC_KEY for right environment. No key in Git, phone or logs.",
+      ["The music service needs a key. How do you keep it off every player’s phone?","Use systemd LoadCredential to keep it on the server. The server reads the key and calls the music service.","When a host runs your code, where can you put a private file that only the running program needs?","Workers Secrets stores the key in encrypted form. Set it with npx wrangler secret put MUSIC_KEY. Read env.MUSIC_KEY in the Worker and keep it out of replies."],
+      "Use npx wrangler secret put MUSIC_KEY in the right environment. Keep the key out of Git, phones and logs.",
       "workers/configuration/secrets/",
       "secret put API key credentials environment variable sensitive token systemd"
     ],
@@ -247115,8 +247621,8 @@ window.FarmCloudflareBook=()=>({
       "Feature-test macros like _POSIX_C_SOURCE",
       ["A platform fixes URL parsing. Your old download links accidentally depend on the previous behavior.","On Linux, cc -D_POSIX_C_SOURCE=200809L links.c selects which interfaces the headers expose. Rerun the link tests when changing that choice.","A hosted runtime updates underneath you. Ask for the behavior your tests cover and a way to try one change at a time.","A Worker’s compatibility_date selects the default API behaviors for that date. Compatibility flags override individual changes while Cloudflare keeps updating the runtime."],
       "Pin compatibility_date in source control and run regression tests before advancing it.",
-      ["Yesterday funny URL work. Today somebody fix bug Grug secretly depended on.","Grug choose Linux interfaces when compiling with _POSIX_C_SOURCE=200809L. Test again when choice change.","Hosted engine change while Grug sleep. Need way to keep old behavior and try one fix at a time.","Worker compatibility date pick default behavior. Flags flip individual changes while Cloudflare keep engine updated."],
-      "Pin date in repo. Run regression tests before moving date forward.",
+      ["A strange URL worked yesterday. Today the host fixed a bug your code relied on.","On Linux, choose interfaces when you compile with _POSIX_C_SOURCE=200809L. Test again when you change it.","The host updates its software while you sleep. Can you try one change at a time?","A Worker’s compatibility date chooses the usual behavior for that date. Flags let you switch individual changes on or off while Cloudflare keeps the engine up to date."],
+      "Save the date in the repository. Run the tests for existing features before moving it forward.",
       "workers/configuration/compatibility-dates/",
       "compatibility_date compatibility_flags API behavior pin upgrade POSIX regression"
     ],
@@ -247125,8 +247631,8 @@ window.FarmCloudflareBook=()=>({
       "Release directories and a current symlink",
       ["Two people publish the same evening. Both see a successful upload, yet phones show different release numbers.","Store each build in a directory named after its Git commit. Check readlink current to see which directory actually serves requests.","An upload creates a candidate. To explain what people receive, record separately which candidates get traffic and in what proportions.","A Worker version captures code and configuration. A deployment assigns traffic to one or two versions, so compare that assignment with what /version returns."],
       "Report the Git SHA, uploaded version ID, active deployment and version returned by the public endpoint.",
-      ["Two people upload builds. Both green ticks, phones disagree.","Grug put builds in folders named after Git commits. Run readlink current to see which one serving.","Folder existing tell Grug very little. Need separate record of who getting which build.","Worker version hold code and settings. Deployment send traffic to one or two versions, so Grug check that and /version."],
-      "Report Git SHA, uploaded version ID, active deployment and version public URL return.",
+      ["Two people upload builds. Both see a green check. Why do their phones show different versions?","Put builds in folders named after Git commits. Run readlink current to see which folder is in use.","A folder only proves the files are there. Where can you check which version gets each visit?","A Worker version holds code and settings. A deployment sends visits to one or two versions. Check the deployment and ask the live /version address too."],
+      "Report the Git SHA, uploaded version ID, active deployment and version returned by the public address.",
       "workers/versions-and-deployments/",
       "rollback release conflict git race condition version ID SHA symlink current traffic"
     ],
@@ -247135,8 +247641,8 @@ window.FarmCloudflareBook=()=>({
       "Weighted nginx upstreams",
       ["A new music player works on your phone. You want to catch failures before everyone gets the new backend.","Run both releases behind nginx. Give the old upstream weight 95 and the new one weight 5, then compare their error rates.","One good request proves little. Shift a small share of real requests first and make sure both releases can read the same saved playlists.","Gradual deployments split traffic between two Worker versions. Raise the new version’s share as results come in, or send traffic back if failures climb."],
       "Send 5% of traffic to the new version, compare error rates and increase the share if healthy.",
-      ["New player work on Grug phone. Grug count sample size on one thumb.","Grug put both builds behind nginx. Give old weight 95 and new weight 5.","Watch errors on small share before sending more. Both builds must understand same saved songs.","Gradual deployments split requests between two Worker versions. Raise share for music, lower for screaming."],
-      "Start at 5% new. Compare error rates. Raise share if healthy.",
+      ["The new player works on your phone. That’s a sample size of one. How do you try it with a few more people?","Put both builds behind nginx. Give the old one a weight of 95 and the new one 5.","Watch for errors before turning up the new share. Both versions still have to read the same saved songs.","Gradual deployments split requests between two Worker versions. You can raise the new version’s share if things go well and lower it if problems show up."],
+      "Start with 5% on the new version. Compare error rates. Increase the share only if it looks healthy.",
       "workers/versions-and-deployments/gradual-deployments/",
       "canary weighted nginx upstream rollout traffic percentage split"
     ],
@@ -247145,8 +247651,8 @@ window.FarmCloudflareBook=()=>({
       "Repoint the current release symlink",
       ["The new login service crashes every time someone opens Ancestral. Yesterday’s release worked.","Keep the previous release directory, point the current symlink back to it and reload the service.","Yesterday’s executable may expect a column you removed this morning. Check the old code against today’s data and dependencies before sending it requests.","A Workers rollback routes traffic to an eligible earlier version. Data writes and schema changes remain, and a deleted resource can prevent the rollback."],
       "Check schema compatibility, roll back to the last known good version and verify the live endpoint.",
-      ["New login crash. Yesterday Grug could actually play.","Grug point current symlink back to old folder and reload service.","Old code ask for column Grug deleted at breakfast. Check today’s database and dependencies first.","Workers Rollbacks send traffic back to eligible old code. Deleted resources can block trip, and database still remember breakfast."],
-      "Check schema and required resources. Roll back to last good version. Test live URL.",
+      ["The new login screen crashes. Yesterday you could play. Can you go back?","Point the current link at the old folder and reload the service.","What if the old code asks for a database column you removed this morning? Check what it needs first.","Workers Rollbacks can send visits to an eligible earlier version. Missing resources can block a rollback. The database keeps any changes you made."],
+      "Check the tables and other resources the old version needs. Roll back to the last good version and test the live address.",
       "workers/versions-and-deployments/rollbacks/",
       "revert undo deployment previous version symlink database migration schema"
     ],
@@ -247155,8 +247661,8 @@ window.FarmCloudflareBook=()=>({
       "journald and journalctl",
       ["Someone reports a failed update at 2 a.m. You were asleep and need to see what happened.","Write a request ID, release and error code to the system journal. Later run journalctl -u updates --since today.","A request can run on any machine, and you cannot predict which journal to open. Send the records to one searchable place with a retention policy.","Workers Logs collects invocation details, application messages and exceptions when enabled. Sampling can omit requests, and retention limits how far back you can search."],
       "Capture failed updates in Workers Logs with a request ID, release SHA and error code. Exclude tokens and personal data and check retention.",
-      ["Update fail at two in morning. Grug busy being unconscious.","Service write request ID, build and error to journal. Grug run journalctl -u updates --since today after coffee.","Which box saw request? Put journals together before evidence go away.","Workers Logs collect calls, messages and crashes when enabled. Sampling skip some, old records expire, Grug drink coffee faster."],
-      "Log request ID, release SHA and error code on failed updates. Leave out tokens and personal data.",
+      ["An update failed at two in the morning. How do you find out why after breakfast?","Write the request ID, build and error in the journal. Run journalctl -u updates --since today.","Which machine got that request? Can you collect the records in one place before they disappear?","When enabled, Workers Logs collects calls, messages and crashes. Sampling can skip some entries. Old records expire."],
+      "Log the request ID, release SHA and error code when an update fails. Leave out tokens and personal details.",
       "workers/observability/logs/workers-logs/",
       "syslog logs errors debug grep journald journalctl history retention sampling"
     ],
@@ -247165,8 +247671,8 @@ window.FarmCloudflareBook=()=>({
       "tail -f or journalctl -f",
       ["You can make a song download fail by tapping Replay twice. You want to watch the next attempt as it happens.","Run journalctl -fu music on the server. Tap Replay and match the new error to the request ID.","Your next tap may land on a different machine. Subscribe to live events for the service across its machines.","Real-time logs stream live Worker events with npx wrangler tail even when stored logs are off. Busy services may sample the stream."],
       "Run npx wrangler tail while reproducing the failed download and identify the error for that request ID.",
-      ["Tap Replay twice, music stop. Grug want hear server side of story.","Grug run journalctl -fu music and tap twice. Match fresh complaint to request ID.","Next tap land on different box. Need listen to service wherever it run.","Real-time logs via npx wrangler tail let Grug listen live with stored logs off. Busy service may skip some messages."],
-      "Run npx wrangler tail. Reproduce failed download. Match error to request ID.",
+      ["You tap Replay twice and the music stops. What did the server see?","Run journalctl -fu music. Tap twice. Match the latest error to a request ID.","The next tap might reach a different computer. Can you listen to the whole service at once?","Run npx wrangler tail for live logs even if stored logs are off. A busy service may skip some messages."],
+      "Run npx wrangler tail. Repeat the failed download and match the error to a request ID.",
       "workers/observability/logs/real-time-logs/",
       "live stream tail -f journalctl -f debug console events"
     ],
@@ -247175,8 +247681,8 @@ window.FarmCloudflareBook=()=>({
       "Distributed timing spans like an RPC profiler",
       ["Sign-in takes four seconds. Is the delay in the database, the mail provider or your own code?","Pass a request ID through each service. Use a monotonic clock to log the start and duration of each operation.","Two calls can overlap, so adding their durations can exaggerate the wait. Link each operation to its parent and draw the timings together.","Workers Traces displays those timed operations as spans on one request timeline. Follow the slow branch to see which call kept the phone waiting."],
       "Trace one slow sign-in and separate database latency from the time spent waiting for the email provider.",
-      ["Login take four seconds. Database and mail service point at each other.","Grug give request one ID and time each job with steady clock.","Two jobs can run together. Add both times and Grug invent extra seconds, so draw jobs under caller on same clock.","Workers Traces put timed spans on request timeline. Grug see which branch kept phone waiting."],
-      "Trace slow login. Separate database time from wait for email provider.",
+      ["Signing in takes four seconds. Is the wait in the database or the mail service?","Give the request an ID and time each job with a steady clock.","If two jobs run at once, adding their times counts some seconds twice. Draw them on one timeline instead.","Workers Traces shows timed pieces of work called spans on the same timeline. Look for the one that kept the phone waiting."],
+      "Trace a slow login. Separate database time from time spent waiting for the email service.",
       "workers/observability/traces/",
       "trace span profile latency waterfall timing RPC distributed performance slow"
     ],
@@ -247185,8 +247691,8 @@ window.FarmCloudflareBook=()=>({
       "sar and aggregated access logs",
       ["The update service threw twice as many errors after lunch. Did it get worse or just busier?","Use awk to count requests and failures by minute in the access log. Compare the failure fraction with CPU data from sar.","Raw totals hide changes in traffic. Combine the same measurements across machines and line up equal periods before and after the release.","Workers metrics show invocations, errors and CPU time for one Worker. Zone analytics covers Workers traffic across a domain, which helps distinguish a broad spike from one service’s regression."],
       "Compare CPU time, request volume and failures before and after the latest deployment.",
-      ["Twice as many errors after lunch. Also maybe twice as many humans.","Grug count requests and failures per minute with awk. Divide, then check CPU with sar.","One box tell small story. Add counts across boxes and compare same size windows before and after release.","Workers metrics show calls, errors and CPU time for one Worker. Zone analytics show traffic across domain, so Grug see how big lunch was."],
-      "Compare CPU time, request volume and failures before and after deploy.",
+      ["Errors doubled after lunch. Did the number of players double too?","Use awk to count requests and failures by the minute. Divide to get the failure rate. Check CPU use with sar.","One computer sees only part of the story. Add up counts across all of them for equal spans before and after the change.","Workers metrics shows calls, errors and CPU time for one Worker. Zone analytics shows traffic across the domain. Compare the two to see what changed."],
+      "Compare CPU time, the number of requests and failures before and after the release.",
       "workers/observability/metrics-and-analytics/",
       "sar awk dashboard graphs CPU time errors requests volume rate monitoring"
     ],
@@ -247195,8 +247701,8 @@ window.FarmCloudflareBook=()=>({
       "An application event log queried with SQL",
       ["Which Ancestral build fails most often on Android? A site-wide error rate hides that answer.","Insert one row per download result into a Linux database. Use SELECT build, avg(failed) FROM downloads GROUP BY build with failed stored as zero or one.","The release list grows every week and reporting queries compete with gameplay. Put these events in a separate store that accepts new labels without a schema change for each build.","Workers Analytics Engine accepts custom events through writeDataPoint() and supports SQL queries. Group by platform and build, weighting sampled results with _sample_interval."],
       "Record download outcomes by platform and version. Compare failure rates across builds using _sample_interval to weight sampled rows.",
-      ["One Android build eat downloads. Whole site average say everything lovely.","Grug save build and failure bit per try. SQL group by build and average bits.","New builds keep coming. Big report make game slow, so give events own place and store build as label.","Workers Analytics Engine take events with writeDataPoint(). Ask SQL by platform and build, and weight sampled rows with _sample_interval."],
-      "Record platform, build and download result. Weight sampled rows with _sample_interval and compare failure rates.",
+      ["Downloads fail on one Android build. The average for the whole site looks fine.","Record the build for every try. Write 1 for failure and 0 for success. Group by build in SQL and average the numbers.","A big report can slow down the game. Can you send the records somewhere else and label them by build?","Workers Analytics Engine takes events through writeDataPoint(). Group by platform and build in SQL. When it saves a sample, use _sample_interval to count how many tries each row stands for."],
+      "Record the platform, build and download result. Use _sample_interval to weight sampled rows and compare failure rates.",
       "analytics/analytics-engine/",
       "SQL custom events dimensions labels cardinality usage writeDataPoint sampling"
     ]
@@ -247229,7 +247735,7 @@ window.FarmCloudflare=(()=>{
     const book=by('guide'),chapter=by('chapter'),dictionary=by('dictionary'),list=by('list'),query=by('query');
     const toolbar=chapter.parentElement, label=document.createElement('label');
     label.className='cf-mode';
-    label.innerHTML='<input id="cf-grug" type="checkbox" checked> Grug';
+    label.innerHTML='<input id="cf-grug" type="checkbox" checked><span>Grug · Talk simple</span>';
     modal.querySelector('.dialog-head h2').after(label);
     const toggle=label.firstElementChild;
     const read=pair=>pair[Number(toggle.checked)]??pair[0];
@@ -247252,15 +247758,15 @@ window.FarmCloudflare=(()=>{
       for(const b of target.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.race===experiment));
       const output=target.querySelector('p');
       if(!experiment){
-        output.textContent=read(['Try both. Luna’s update arrives first in each run.','Try both. Luna tap reach box first.']);
+        output.textContent=read(['Try both. Luna’s update arrives first in each run.','Try both ways. Luna’s tap gets there first each time.']);
         return;
       }
       const first={carrots:1},second=experiment==='split'?{carrots:1}:first;
       const take=plot=>{if(!plot.carrots)return 0;plot.carrots--;return 1;};
       const luna=take(first),mei=take(second);
       output.textContent='Luna +'+luna+'  ·  Mei +'+mei+'  ·  '+(luna+mei)+
-        (mei?read([' carrots. Both copies started at one.',' carrots. Grug invented carrot printer.']):
-          read([' carrot. Mei’s update found zero rows to change.',' carrot. Mei find empty dirt.']));
+        (mei?read([' carrots. Both copies started at one.',' carrots. Each phone gave away the same carrot.']):
+          read([' carrot. Mei’s update found zero rows to change.',' carrot. By the time Mei tried, Luna had already picked it.']));
     }
     function example(i,byName=false){
       const data=terms[i],index=toggle.checked?4:2;
@@ -247268,9 +247774,9 @@ window.FarmCloudflare=(()=>{
       const step=(name,text)=>'<div class="cf-step"><h4>'+name+'</h4><p>'+esc(text)+'</p></div>';
       const summary=byName?'<strong>'+esc(data[0])+'</strong><small>'+esc(data[1])+'</small>':esc(problem);
       return '<details class="cf-case" data-term="'+i+'"><summary>'+summary+'</summary>'+
-        (byName?step(read(['The problem','Grug want']),problem):'')+
-        step(read(['On a Linux server','Grug use Linux']),server)+
-        step(read(['What would you invent?','What still hurt?']),pressure)+
+        (byName?step(read(['The problem','What do you need?']),problem):'')+
+        step(read(['On a Linux server','How to do it on Linux']),server)+
+        step(read(['What would you invent?','What gets in the way?']),pressure)+
         step(esc(data[0]),cloud)+
         '<blockquote>'+esc(data[index+1])+'</blockquote>'+copyButton()+
         ' <a target="_blank" rel="noopener noreferrer" href="'+docs(data[6])+'">Docs ↗</a></details>';
@@ -247285,7 +247791,7 @@ window.FarmCloudflare=(()=>{
           if(line.startsWith('<blockquote>'))return line+copyButton();
           return /^<(pre|div|button)/.test(line)?line:'<p>'+line+'</p>';
         }).join('');
-        const cases=ids.length?'<h4 class="cf-more">'+read(['Try another problem','More things break'])+'</h4>'+
+        const cases=ids.length?'<h4 class="cf-more">'+read(['Try another problem','Try another example'])+'</h4>'+
           ids.map(id=>example(id)).join(''):'';
         const refs=ids.map(id=>'<a href="'+docs(terms[id][6])+'" target="_blank" rel="noopener noreferrer">'+
           esc(terms[id][0])+'</a>').join(' · ');
@@ -247300,7 +247806,7 @@ window.FarmCloudflare=(()=>{
     function filter(){
       const keys=normalize(query.value.trim()).split(/\s+/);
       list.innerHTML=terms.map((_,i)=>keys.every(k=>names[i].includes(k))?example(i,true):'').join('');
-      if(!list.children.length)list.textContent=read(['No matches. Try a shorter search.','Grug find nothing. Try shorter word.']);
+      if(!list.children.length)list.textContent=read(['No matches. Try a shorter search.','I couldn’t find that. Try fewer words.']);
       list.scrollTop=0;
     }
     // Anchor the paragraph, including within an open case, across readings.
@@ -247985,7 +248491,7 @@ window.FarmHomeMovies=(()=>{
       (audio?'<audio preload="auto"></audio><canvas class="tube-art" aria-hidden="true"></canvas>':
         '<video playsinline preload="metadata"></video>')+
       '<output hidden></output></div>'+
-      '<div class="movie-tools">'+
+      '<div class="movie-tools">'+button('restart','Start over','Start over')+
         '<div class="movie-corners">'+button('back','Back')+
           '<bdi class="movie-title"></bdi>'+button('prev','Previous video')+button('next','Next video')+
           button('speed','Playback speed','1×')+button('volume','Video volume',icon('sound'))+'</div>'+
@@ -248047,7 +248553,21 @@ window.FarmHomeMovies=(()=>{
         loaded();show('Tap Play to start.');
       });
     }
+    // Persist a position per player and edition, never a temporary provider URL.
+    const restart=at('restart');
+    let resumeKey='',lastSaved=-1,positioned=false;
+    const forget=()=>{try{if(resumeKey)localStorage.removeItem(resumeKey);}catch{}};
+    function remember(force=false){
+      if(!resumeKey||!positioned||!url||!Number.isFinite(video.duration))return;
+      const t=video.currentTime;
+      if(!force&&Math.abs(t-lastSaved)<2)return;
+      lastSaved=t;
+      if(t<1||video.ended||t>=video.duration-.5)return forget();
+      try{localStorage.setItem(resumeKey,String(t));}catch{}
+    }
+    restart.onclick=()=>{forget();video.currentTime=0;restart.hidden=true;play();};
     function release(){
+      remember(true);positioned=false;
       clearTimeout(tap);tap=null;clearTimeout(fade);clearTimeout(hideTimer);hint.hidden=true;
       if(!url)return;
       soundtrack?.dispose();soundtrack=null;
@@ -248055,9 +248575,11 @@ window.FarmHomeMovies=(()=>{
       if(url.startsWith('blob:'))URL.revokeObjectURL(url);
       url='';
     }
-    function load(name,src,handle=src){
+    function load(name,src,handle=src,identity=name){
       if(!FarmMediaDock.owns(movie))FarmMediaDock.stop();
       release();
+      resumeKey=audio?'':'ancestral.video-position.'+JSON.stringify([owner,identity]);
+      lastSaved=-1;restart.hidden=true;
       find('.movie-title').textContent=name;
       video.setAttribute('aria-label',name);
       seek.max=0;seek.disabled=true;find('.movie-clock span').textContent='0:00';
@@ -248073,7 +248595,12 @@ window.FarmHomeMovies=(()=>{
       // A WebView can expose duration before the first decoded frame has
       // dimensions. Let the video resize event correct the layout.
       dimensions();
-      if(track?.start>0&&track.start<video.duration)video.currentTime=track.start;
+      let saved=0;
+      try{if(resumeKey)saved=Number(localStorage.getItem(resumeKey));}catch{}
+      if(saved>=1&&saved<video.duration-.5){
+        video.currentTime=saved;restart.hidden=false;
+      }else if(track?.start>0&&track.start<video.duration)video.currentTime=track.start;
+      positioned=true;
       video.playbackRate=rates[speed];loaded();
     };
     video.ondurationchange=()=>{
@@ -248087,9 +248614,9 @@ window.FarmHomeMovies=(()=>{
       dimensions();loaded();controls(true);transport();
     };
     video.onplay=()=>{player.dataset.score='mute';};
-    video.ontimeupdate=video.onvolumechange=transport;
-    video.onpause=()=>{delete player.dataset.score;controls(true);transport();};
-    video.onended=()=>step?.(1,true);
+    video.onvolumechange=transport;video.ontimeupdate=()=>{remember();transport();};
+    video.onpause=()=>{remember(true);delete player.dataset.score;controls(true);transport();};
+    video.onended=()=>{forget();positioned=false;step?.(1,true);};
     video.onerror=()=>{if(url)failed();};
     at('back').onclick=()=>handleBack();
     function jump(direction){
@@ -248214,9 +248741,9 @@ window.FarmHomeMovies=(()=>{
       get disposed(){return disposed;}};
     return movie;
   }
-  function inline(stage,track,url,ready,failed){
+  function inline(stage,track,url,ready,failed,identity=track.source){
     const movie=create(stage,{audio:url.endsWith('.mp3'),track,ready,failed});
-    movie.load(track.title,url);
+    movie.load(track.title,url,url,identity);
     return movie;
   }
   return {create,inline,stamp};
@@ -248438,7 +248965,9 @@ window.FarmVideos=(()=>{
             lease=url;
             if(item.track)movie.video.dataset.tubeCopy=result.copyId;
           }
-          movie.load(item.name,url,handle||url);
+          const identity=item.track?(item.format==='film'?FarmCreator.catalog.get(item.track.source)?.[item.version-1]?.source:item.track.source):
+            [item.name,item.file?.size,item.file?.lastModified,item.key?.startsWith('picked-')?'':item.key];
+          movie.load(item.name,url,handle||url,identity);
         }catch(e){
           if(ticket!==request)return;
           if(session===state){closePlayer(false);report(e);refresh();}
@@ -248747,6 +249276,42 @@ window.FarmCreator=(()=>{
       '<span class="creator-caption"><span class="creator-title">'+work.title+'</span><small>'+work.artist+'</small></span>'+
       '</button></div>';
   }
+  // The native bridge owns one transfer. Keep its successors outside the
+  // gallery so closing Creator cannot strand the next item or start it twice.
+  const pending=[],listeners=new Set();
+  let progress={},poll,inFlight=false;
+  const notify=()=>{for(const render of listeners)render();};
+  async function pump(){
+    if(inFlight)return;
+    clearTimeout(poll);inFlight=true;
+    const api=FarmTubes.creator;
+    try{
+      const last=progress;
+      progress=await api.state();
+      if(last.busy&&!progress.busy&&!progress.done&&progress.message)toast(progress.message);
+      if(!progress.busy&&pending.length){
+        if(progress.done)notify();
+        const cut=pending.shift();
+        if(progress.source!==cut.source||!progress.done){
+          progress={source:cut.source,busy:true};notify();
+          progress=await api.start(cut);
+        }
+      }
+    }catch(e){
+      progress={};toast(e.message||'Couldn’t check downloads.');
+    }finally{
+      inFlight=false;notify();
+      if(pending.length||progress.busy)poll=setTimeout(pump,650);
+    }
+  }
+  function enqueue(cut){
+    if(progress.busy&&progress.source===cut.source)return;
+    const n=pending.indexOf(cut);
+    if(n>=0)pending.splice(n,1);
+    else pending.push(cut);
+    notify();
+    if(!progress.busy)pump();
+  }
   function open(){
     const box=FarmPage.show('Creator','<div class="creator-screen">'+
       '<div class="creator-banner"><canvas width="240" height="96" aria-hidden="true"></canvas><b>YHWH</b></div>'+
@@ -248785,15 +249350,16 @@ window.FarmCreator=(()=>{
     const api=FarmTubes.creator,native=!!window.TubeFiles?.request,controls=new Map();
     const check='<svg viewBox="0 0 18 18" aria-hidden="true" fill="currentColor" shape-rendering="crispEdges">'+
       '<path d="M1 8h3v2h2v2h2v-2h2V8h2V6h2V4h3v4h-2v2h-2v2h-2v2H9v2H5v-2H3v-2H1z"/></svg>';
-    let saved=new Set(),progress={},poll,generation=0,inventoryScan=0;
+    let saved=new Set(),inventoryScan=0;
     function paint(){
       for(const [button,{cut,work}] of controls){
         const here=saved.has(cut.source),busy=progress.busy&&progress.source===cut.source;
-        button.disabled=!!progress.busy&&!here;
+        const place=pending.indexOf(cut)+1;
+        button.disabled=!!busy&&!here;
         button.classList.toggle('creator-saved',here);
-        button.title=(here?'Saved · Play ':busy?'Downloading ':'Download ')+cutName(work,cut.version);
+        button.title=(here?'Saved · Play ':busy?'Downloading ':place?'Remove #'+place+' from queue · ':'Download ')+cutName(work,cut.version);
         button.setAttribute('aria-label',button.title);
-        button.innerHTML=here?check:busy?(progress.percent>=0?progress.percent+'%':'…'):api.arrow;
+        button.innerHTML=here?check:busy?(progress.percent>=0?progress.percent+'%':'…'):place?'#'+place:api.arrow;
       }
     }
     async function scan(){
@@ -248803,29 +249369,11 @@ window.FarmCreator=(()=>{
         if(token===inventoryScan&&active()){saved=copies;paint();}
       }catch{/* The posters still stream if the file provider is unavailable. */}
     }
-    // The phone owns the transfer even when the gallery is closed. A visit
-    // reattaches to an active save. Only a tap may start a new download.
-    async function update(cut){
-      clearTimeout(poll);
-      const token=++generation,watching=!!(cut||progress.busy);
-      if(cut){progress={busy:true,source:cut.source};paint();}
-      try{
-        const next=await (cut?api.start(cut):api.state());
-        if(!active()||generation!==token)return;
-        progress=next;
-        if(progress.busy)poll=setTimeout(()=>update(),650);
-        else if(watching){
-          if(progress.done)saved.add(progress.source);
-          else toast(progress.message||'Couldn’t save this video.');
-          scan();
-        }
-      }catch(e){
-        if(!active()||generation!==token)return;
-        progress={};
-        if(watching)toast(e.message);
-        scan();
-      }
+    function changed(){
+      if(!active())return;
+      if(progress.done&&progress.source)saved.add(progress.source);
       paint();
+      if(!progress.busy)scan();
     }
     for(const poster of cuts){
       const work=works.find(w=>w.id===poster.dataset.work);
@@ -248839,7 +249387,7 @@ window.FarmCreator=(()=>{
       button.type='button';
       button.onclick=()=>{
         if(saved.has(cut.source))poster.click();
-        else if(!progress.busy)update(cut);
+        else enqueue(cut);
       };
       FarmTubes.videos.manage(box,button,work,'film',(_,id)=>{
         if(session?.movie.video.dataset.tubeCopy===id)close(false);
@@ -248848,7 +249396,7 @@ window.FarmCreator=(()=>{
     }
     function refresh(){
       if(!native||!active()||document.hidden)return;
-      update();scan();
+      pump();scan();
     }
     function close(minimize){
       if(!session)return;
@@ -248864,7 +249412,7 @@ window.FarmCreator=(()=>{
       find('.creator-bar span').textContent=work.title;
       tabs.replaceChildren();tabs.hidden=archive.hidden||work.cuts.length<2;
       for(const b of cuts)b.setAttribute('aria-current',String(b.dataset.work===work.id&&+b.dataset.version===version));
-      const name=cutName(work,version);
+      const name=cutName(work,version),identity=catalog.get(work.source)[version-1].source;
       let lease='',timer;
       const movie=FarmHomeMovies.create(slot,{
         ready(){
@@ -248902,7 +249450,7 @@ window.FarmCreator=(()=>{
         if(!current())return;
         release();
         movie.video.crossOrigin='anonymous';
-        movie.load(name,work.cuts[version-1]);
+        movie.load(name,work.cuts[version-1],work.cuts[version-1],identity);
       }
       // A slow Files provider never blocks a stream or switches editions.
       if(!native){stream();return;}
@@ -248919,7 +249467,7 @@ window.FarmCreator=(()=>{
           return;
         }
         movie.video.dataset.tubeCopy=copyId;
-        movie.load(name,lease=url);
+        movie.load(name,lease=url,url,identity);
       }).catch(()=>{
         clearTimeout(timer);
         if(!movie.video.hasAttribute('src'))stream();
@@ -248935,14 +249483,14 @@ window.FarmCreator=(()=>{
     },box);
     const watch=new MutationObserver(()=>{
       if(!active()){
-        watch.disconnect();close(true);generation++;clearTimeout(poll);
+        watch.disconnect();close(true);listeners.delete(changed);
         document.removeEventListener('visibilitychange',refresh);
       }
     });
     function observe(){
       watch.observe(modal,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
       if(native){
-        document.addEventListener('visibilitychange',refresh);
+        listeners.add(changed);document.addEventListener('visibilitychange',refresh);
         paint();refresh();
       }
     }
@@ -250681,13 +251229,31 @@ window.FarmInbox=(()=>{
     b.setAttribute('aria-pressed',String(!!on));
     return b;
   }
-  return {node,button,when,tabs,star};
+  // Drafts and pending messages belong only to this installation. Keep
+  // them outside localStorage, exported saves and the shared family record.
+  let database;
+  async function privateStore(slot,value){
+    if(!database)database=new Promise((resolve,reject)=>{
+      const req=indexedDB.open('ancestral-private-inbox',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('private');
+      req.onerror=()=>reject(req.error);
+      req.onsuccess=()=>resolve(req.result);
+    });
+    const db=await database,write=arguments.length===2;
+    return new Promise((resolve,reject)=>{
+      const t=db.transaction('private',write?'readwrite':'readonly'),store=t.objectStore('private');
+      const r=write?(value===null?store.delete(slot):store.put(value,slot)):store.get(slot);
+      t.oncomplete=()=>resolve(r.result);
+      t.onabort=()=>reject(t.error);
+    });
+  }
+  return {node,button,when,tabs,star,privateStore};
 })();
 
 ;
 /* farm-sms.js */
-/* The real phone's text messages stay in its SMS provider. Drafts live only
-   for this visit to the app. Neither messages nor drafts enter a game save. */
+/* SMS history stays with the carrier provider. A private local draft per
+   player and phone number survives a restart and never enters a game save. */
 'use strict';
 window.FarmSMS=(()=>{
   const phoneKey=phone=>FarmPhoneNumbers.normalize(phone);
@@ -250961,7 +251527,11 @@ window.FarmSMS=(()=>{
     if(person.name)node(label,'small','',phone);
     if(!dialable(phone))root.querySelector('.carrier-composer').hidden=true;
     draft.value=drafts.get(key)??initial;
-    draft.oninput=()=>{drafts.set(key,draft.value);status.textContent='';updateButton();};
+    draft.oninput=()=>{
+      if(!root.current())return;
+      if(draft.value)drafts.set(key,draft.value);else drafts.delete(key);
+      status.textContent='';drafts.save();updateButton();
+    };
     function updateButton(){
       const direct=android(),grant=access();
       send.disabled=!draft.value.trim()||(!direct&&!native?.openSms);
@@ -251029,7 +251599,7 @@ window.FarmSMS=(()=>{
       if(!dialable(phone))status.textContent='This sender doesn’t accept replies.';
     }
     function clear(){
-      draft.value='';drafts.delete(key);updateButton();
+      draft.value='';drafts.delete(key);drafts.save();updateButton();
     }
     send.onclick=e=>{
       if(!e.isTrusted||!root.current()||!dialable(phone)||document.hidden)return;
@@ -251059,12 +251629,31 @@ window.FarmSMS=(()=>{
     };
     root.update();
   }
-  function open(person,initial=''){
+  let opening=0;
+  const localDrafts=new Map();
+  async function open(person,initial=''){
     if(window.FarmNameless?.active)return FarmNameless.privateFeature();
     if(!allowed())return toast('Open SMS from your own phone.');
+    const ticket=++opening,book=FarmCards.bookKey(),seat=FarmFamilyKeys.seat();
+    const slot=book&&['sms',book],previous=modal.querySelector('#editor'),wasOpen=modal.open;
+    let drafts=localDrafts.get(book);
+    if(!drafts||!book){
+      try{drafts=new Map(slot?await FarmInbox.privateStore(slot):[]);}
+      catch{drafts=new Map();}
+      if(ticket!==opening||!allowed()||seat!==FarmFamilyKeys.seat()||book!==FarmCards.bookKey()||
+         previous!==modal.querySelector('#editor')||wasOpen!==modal.open)return;
+      if(book)localDrafts.set(book,drafts);
+      let warned=false;
+      drafts.save=()=>{
+        if(!slot||book!==FarmCards.bookKey())return;
+        FarmInbox.privateStore(slot,drafts.size?[...drafts]:null).catch(()=>{
+          if(!warned&&book===FarmCards.bookKey())toast('Drafts are only safe until you close Ancestral.');
+          warned=true;
+        });
+      };
+    }
     if(active())FarmNavigation.push();
     if(typeof person==='string')person={phone:person};
-    const drafts=new Map();
     if(!person?.phone)return inbox(drafts,initial);
     const match=people().find(p=>phoneKey(p.phone)===phoneKey(person.phone));
     thread(match||person,drafts,initial);
@@ -251905,7 +252494,7 @@ window.FarmWhatPush=(()=>{
   const changed=()=>window.dispatchEvent(new Event('ancestral-what-alerts'));
   const publicKey=sub=>btoa(String.fromCharCode(...new Uint8Array(sub?.options?.applicationServerKey)))
     .replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-  let generation=0,checked='',tap='';
+  let generation=0,checked='',tap='',message=0;
   async function detach(token){
     const reg=await navigator.serviceWorker.getRegistration();
     if(!reg)return;
@@ -251976,7 +252565,7 @@ window.FarmWhatPush=(()=>{
     if(old.view!==view||Notification.permission!=='granted'){clear(old.view);changed();return;}
     if(tap===old.token){
       tap='';
-      window.FarmWhat?.openAlert(view);
+      window.FarmWhat?.openAlert(view,message);
     }
     if(checked===old.token)return;
     checked=old.token;
@@ -251989,18 +252578,18 @@ window.FarmWhatPush=(()=>{
       if(item?.token!==old.token||!sub){await clear(view);changed();}
     })().catch(()=>{checked='';});
   }
-  function open(token){
-    if(token&&saved().token===token){tap=token;sync(current());}
+  function open(token,number=0){
+    if(token&&saved().token===token){tap=token;message=Number.isSafeInteger(number)&&number>0?number:0;sync(current());}
   }
   function link(){
-    const match=/^#what=([a-f0-9]{32})$/.exec(location.hash);
+    const match=/^#what=([a-f0-9]{32})(?:[.]([1-9][0-9]{0,15}))?$/.exec(location.hash);
     if(!match)return;
     history.replaceState(null,'',location.pathname+location.search);
-    open(match[1]);
+    open(match[1],Number(match[2]));
   }
   if(supported()){
     navigator.serviceWorker.addEventListener('message',e=>{
-      if(e.data?.type==='what-open')open(e.data.token);
+      if(e.data?.type==='what-open')open(e.data.token,e.data.number);
       if(e.data?.type==='what-revoked'&&e.data.token&&e.data.token===saved().token){
         localStorage.removeItem(slot);tap=checked='';changed();
       }
@@ -252194,6 +252783,97 @@ window.FarmWhat=(()=>{
       }catch{images.delete(version);} // Leave the initial. A later poll retries.
     };
   }
+  // One ordered, private outbox per authenticated view. Reuse the original
+  // server nonce after a lost reply, even across a reload or a network change.
+  const queues=new Map();
+  function outbox(view=key()){
+    if(queues.has(view))return queues.get(view);
+    const slot=['what',view],box={jobs:[],view,busy:null,slot};
+    queues.set(view,box);
+    box.ready=(async()=>{
+      try{box.jobs=await window.FarmInbox?.privateStore(slot)||[];}catch{}
+      return box;
+    })();
+    return box;
+  }
+  function saveQueue(box){
+    if(!window.FarmInbox?.privateStore)return;
+    FarmInbox.privateStore(box.slot,box.jobs.length?box.jobs.map(job=>({...job,fields:{...job.fields}})):null).catch(()=>{
+      if(key()===box.view)toast('Keep Ancestral open. Your phone could not save the queue.');
+    });
+  }
+  const here=box=>key()===box.view&&!!box.view&&!FarmLife.visiting&&!window.FarmNameless?.active;
+  function paintQueue(box){
+    const panel=document.querySelector('#wt .wt-outbox');
+    if(!panel||!here(box)||!panel.current?.())return;
+    panel.replaceChildren();
+    for(const job of box.jobs){
+      const line=document.createElement('div'),label=document.createElement('span');
+      const busy=box.busy===job;
+      label.textContent=(busy?'Sending':job.error?'Stopped':'Queued')+' · '+job.title+' · '+job.fields.body.slice(0,60);
+      if(job.error)label.textContent+=' · '+job.error;
+      line.append(label);
+      for(const [title,action] of [
+        ['Retry',()=>{job.error='';job.next=0;flushQueue(box);}],
+        ['Cancel',()=>{box.jobs=box.jobs.filter(x=>x!==job);saveQueue(box);paintQueue(box);}]
+      ]){
+        if(title==='Retry'&&box.jobs[0]!==job)continue;
+        const b=document.createElement('button');b.type='button';b.textContent=title;b.disabled=busy;
+        b.onclick=()=>{if(here(box)&&panel.current()&&box.busy!==job)action();};line.append(b);
+      }
+      panel.append(line);
+    }
+  }
+  function watchQueue(panel,alive,resume){
+    panel.current=alive;
+    const draw=()=>{if(alive())outbox().ready.then(paintQueue);};
+    draw();resume(draw);
+  }
+  async function transmit(job,valid){
+    const {fields,album}=job;
+    for(let photo=1;photo<(album?.length||0);photo++){
+      if(!valid())throw Error('Reopen this chat.');
+      const result=await api('send',{...fields,body:undefined,media:album[photo],photo});
+      if(result.photo!==photo)throw Error('Could not prepare this album.');
+    }
+    if(!valid())throw Error('Reopen this chat.');
+    return api('send',fields);
+  }
+  const transient=e=>!e.code||e.code===408||e.code===429||e.code>=500;
+  async function flushQueue(box){
+    await box.ready;
+    if(!here(box)||box.busy||document.hidden)return;
+    const job=box.jobs[0];
+    if(!job||job.error||job.next>Date.now())return;
+    box.busy=job;paintQueue(box);
+    try{
+      const result=await transmit(job,()=>here(box));
+      box.jobs.shift();
+      // Resolve a queued new group exactly once before later messages in
+      // that same composer are sent. Each subsequent send keeps its nonce.
+      if(job.fields.participants)for(const later of box.jobs)if(later.chat===job.chat){
+        delete later.fields.participants;delete later.fields.title;later.fields.room=result.room;
+      }
+      if(here(box)){
+        document.querySelector('#wt .wt-outbox')?.sent?.(job,result);
+        if(job.picture)api('picture',{room:result.room,picture:job.picture}).catch(()=>{});
+        next=0;
+      }
+    }catch(error){
+      if(transient(error))job.next=Date.now()+15000;
+      else job.error=error.message;
+    }finally{
+      box.busy=null;
+      saveQueue(box);paintQueue(box);
+    }
+    if(box.jobs[0]!==job)flushQueue(box);
+  }
+  window.addEventListener('online',async()=>{
+    if(!key())return;
+    const box=await outbox().ready;
+    if(box.jobs.length)box.jobs[0].next=0;
+    flushQueue(box);
+  });
   function page(title,html){
     const owner=key(),root=FarmPage.show(title,'<div id="wt">'+html+'<div class="wt-warn" role="status"></div></div>',[],'what');
     const $=s=>root.querySelector(s),alive=()=>root.isConnected&&modal.open&&key()===owner;
@@ -252265,7 +252945,8 @@ window.FarmWhat=(()=>{
   }
   async function delivered(list){
     const id=key();
-    owner=id;unread=list.threads.reduce((n,t)=>n+t.unread,0);
+    owner=id;unread=list.threads.reduce((n,t)=>n+(t.mutedUntil>Date.now()?0:t.unread),0);
+    flushQueue(outbox());
     badge(document.querySelector('.pocket-main [data-app=what]'));
     // The message has arrived even if returning its receipt needs a retry.
     refreshPhone(list,list.self);
@@ -252317,29 +252998,69 @@ window.FarmWhat=(()=>{
     asking=false;
   });
   let asking=false;
-  function open(person){
+  function open(person,alertNumber=0){
     if(!key()||FarmLife.visiting||window.FarmNameless?.active)return FarmPage.show('What?',FarmPage.text('Sign in to your Ancestral account to start chatting.'),[['Sign in',()=>FarmFamilyKeys.open()]]);
-    const {$,warn,alive,poll}=page('What?','<header><strong>Chats</strong>'+button('settings','Settings')+button('new','＋ New chat')+'</header><input type="search" placeholder="Search chats" aria-label="Search chats">'+
+    const {$,warn,alive,poll,resume}=page('What?','<header><strong>Chats</strong>'+button('settings','Settings')+button('new','＋ New chat')+'</header><input type="search" placeholder="Search chats" aria-label="Search chats">'+
       (canNotify()?'<button type="button" id="wt-notify" hidden>Notify my phone'+(notify?.whatFast?' · Fast checks':'')+'</button>':'')+
-      '<div class="wt-list">Connecting…</div>');
+      '<div class="wt-outbox"></div><div class="wt-list">Connecting…</div>');
     let data,selected=person;
+    watchQueue($('.wt-outbox'),alive,resume);
     const picture=pictures();
     const box=$('.wt-list'),search=$('input');
     function paint(){
       if(!data)return;
-      const q=search.value.trim().toLowerCase();
+      if(search.value.trim())return;
       box.replaceChildren();
       for(const t of data.threads){
         const peer=t.ids.find(id=>id!==data.self);
         const title=t.title||name(data,peer);
-        if(!(title+' '+t.preview).toLowerCase().includes(q))continue;
-        row(box,t.title?face(title):character(data,peer),title,status(t.status)+esc((t.title?name(data,t.sender)+' · ':'')+t.preview),()=>chat(data,{room:t.id},title),
+        const muted=t.mutedUntil>Date.now()?'Muted · ':'';
+        row(box,t.title?face(title):character(data,peer),title,muted+status(t.status)+esc((t.title?name(data,t.sender)+' · ':'')+t.preview),()=>chat(data,{room:t.id},title),
           '<small>'+stamp(t.at)+(t.unread?'<b>'+t.unread+'</b>':'')+'</small>');
         if(t.title&&t.picture)picture(t.id,t.picture,box.lastElementChild.firstElementChild,title,alive);
       }
-      if(!box.children.length)box.innerHTML='<p>'+(q?'No chats found':'Send your first message')+'</p>';
+      if(!box.children.length)box.innerHTML='<p>Send your first message</p>';
     }
-    search.oninput=paint;
+    let searchVersion=0,searchTimer;
+    const hitTitle=m=>m.title||name(data,m.ids.find(id=>id!==data.self));
+    function jump(m){
+      if(!alive()||!m.ids.includes(data.self))return;
+      if(!data.threads.some(t=>t.id===m.room))data.threads.push({...m,id:m.room,preview:m.body});
+      FarmNavigation.push();
+      chat(data,{room:m.room},hitTitle(m),m.id);
+    }
+    async function find(version,before){
+      const q=search.value.trim();
+      if(!alive()||!data||version!==searchVersion||!q)return;
+      const current=()=>alive()&&version===searchVersion;
+      try{
+        const hit=await api('list',{search:q,before});
+        if(!current())return;
+        if(hit.self!==data.self||!Array.isArray(hit.matches))throw Error('Search unavailable. Try again.');
+        if(!before)box.replaceChildren();
+        for(const m of hit.matches){
+          const title=hitTitle(m),at=m.body.toLowerCase().indexOf(q.toLowerCase());
+          const start=Math.max(0,at-24);
+          const line=(start?'…':'')+m.body.slice(start,start+100);
+          row(box,m.title?face(title):character(data,m.ids.find(id=>id!==data.self)),title,
+            esc(name(data,m.sender)+' · '+line),()=>jump(m),'<small>'+stamp(m.at)+'</small>');
+        }
+        if(hit.more&&hit.matches.length){
+          const b=document.createElement('button');
+          b.type='button';b.textContent='More results';
+          b.onclick=()=>{b.remove();find(version,hit.matches.at(-1).id);};
+          box.append(b);
+        }
+        if(!box.children.length)box.textContent='No matches in chats or messages.';
+      }catch(e){if(current())box.textContent=e.message||'Could not search messages.';}
+    }
+    search.maxLength=128;
+    search.oninput=()=>{
+      clearTimeout(searchTimer);const version=++searchVersion;
+      if(!search.value.trim())return paint();
+      box.textContent='Searching all messages…';
+      searchTimer=setTimeout(()=>find(version),260);
+    };
     $('#wt-new').onclick=()=>data&&picker(data);
     $('#wt-settings').onclick=()=>data&&settings(data);
     const bell=$('#wt-notify');
@@ -252350,7 +253071,20 @@ window.FarmWhat=(()=>{
     poll(async()=>{
       const list=await api('list');
       if(!alive())return;
-      warn('');if(!data)refreshAlerts();data=list;paint();
+      const first=!data;
+      if(first){refreshAlerts();warn('');}
+      data=list;paint();
+      if(first&&search.value.trim())search.oninput();
+      if(alertNumber){
+        const locate=alertNumber;alertNumber=0;
+        try{
+          const hit=await api('list',{locate});
+          if(!alive())return;
+          const m=hit.self===data.self&&hit.matches?.find(m=>m.id===locate);
+          if(m)return jump(m);
+          warn('This message is no longer available.');
+        }catch(e){alertNumber=locate;throw e;}
+      }
       await delivered(list);
       if(!alive())return;
       if(selected){const p=selected;selected=null;await match(data,p,alive,warn);}
@@ -252765,7 +253499,7 @@ window.FarmWhat=(()=>{
       get version(){return version;}
     };
   }
-  function chat(data,target,title){
+  function chat(data,target,title,focus=0){
     const group=!!target.participants||target.room?.startsWith('g.');
     const thread=data.threads.find(t=>t.id===target.room);
     const peer=target.peer||thread?.ids.find(id=>id!==data.self);
@@ -252775,8 +253509,12 @@ window.FarmWhat=(()=>{
       '<div class="wt-menu" id="wt-actions" hidden>'+
         (group?'<input type="file" id="wt-group-file" accept="image/*" hidden>'+
           button('group-photo','Group photo')+button('remove-photo','Remove photo'):'')+
-        button('export','Export chat')+button('options','Settings')+'</div>'+
-      '<div class="wt-log" role="log"></div><div class="wt-quote" hidden></div>'+
+        button('export','Export chat')+button('options','Settings')+
+        button('album','Photo album')+'<input type="file" id="wt-album-file" accept="image/*" multiple hidden>'+
+        '<select id="wt-mute" aria-label="Mute this chat"><option value="">Mute chat…</option>'+
+          '<option value="1">1 hour</option><option value="24">1 day</option><option value="168">1 week</option>'+
+          '<option value="-1">Until I turn it off</option><option value="0">Unmute</option></select></div>'+
+      '<div class="wt-log" role="log"></div><div class="wt-outbox"></div><div class="wt-quote" hidden></div>'+
       '<div class="wt-transfer" hidden><progress max="100" aria-label="Uploading file"></progress>'+
         '<span role="status"></span>'+button('cancel-upload','Cancel')+'</div>'+
       '<div class="wt-compose"><input hidden type="file" accept="image/*,video/mp4,video/webm,video/quicktime">'+button('photo','＋')+
@@ -252785,10 +253523,39 @@ window.FarmWhat=(()=>{
     let rows=[],quote=null,media=null,poster,sentMedia=null,more=false,sending=false,typing=0,lastAttempt,revision=0;
     const files=window.FarmWhatFiles,max=files?.limit(data)||0;
     const transfer=$('.wt-transfer'),cancel=$('#wt-cancel-upload');
-    let attachment=null;
+    let attachment=null,album=null,mutedUntil=thread?.mutedUntil||0;
+    const panel=$('.wt-outbox'),mute=$('#wt-mute'),albumPick=$('#wt-album-file');
+    let cutoff=focus&&thread?.latest>focus?focus+1:0;
+    const thisChat=nonce();
+    watchQueue(panel,alive,resume);
+    panel.sent=(job,result)=>{
+      if(job.chat===thisChat&&alive()){
+        target={room:result.room};
+        delete log.dataset.new;
+        refresh().catch(warn);
+      }
+    };
+    function muteLabels(){
+      mute.hidden=!target.room;
+      mute.options[0].textContent=mutedUntil<=Date.now()?'Mute chat…':mutedUntil===Number.MAX_SAFE_INTEGER?
+        'Muted':'Muted until '+new Date(mutedUntil).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+      mute.lastElementChild.hidden=mutedUntil<=Date.now();
+    }
+    mute.onchange=async()=>{
+      if(!target.room||!alive()||mute.value==='')return;
+      mute.disabled=true;
+      try{
+        const result=await api('settings',{room:target.room,mute:Number(mute.value)});
+        if(!alive())return;
+        mutedUntil=result.mutedUntil;
+        if(thread)thread.mutedUntil=mutedUntil;
+        warn(mutedUntil?'This chat is muted.':'Alerts are back on for this chat.');
+      }catch(e){warn(e);}
+      finally{mute.value='';mute.disabled=false;muteLabels();}
+    };
     function discard(){
       lastAttempt?.upload?.cancel();
-      lastAttempt=null;attachment=null;media=null;poster=undefined;
+      lastAttempt=null;attachment=null;album=null;media=null;poster=undefined;
     }
     function progress(percent){
       bar.hidden=true;transfer.hidden=false;
@@ -252802,6 +253569,7 @@ window.FarmWhat=(()=>{
     const choose=$('#wt-group-photo'),remove=$('#wt-remove-photo'),pick=$('#wt-group-file');
     let version,pendingPhoto=null,editing=false;
     function labels(){
+      muteLabels();
       save.textContent=words('Save chat','Export chat');
       if(group){
         choose.textContent=words('Group picture',version?'Change group photo':'Set group photo');
@@ -252863,7 +253631,7 @@ window.FarmWhat=(()=>{
       finally{editing=choose.disabled=remove.disabled=send.disabled=false;}
     }
     resume(labels);
-    const mediaName=()=>media.startsWith('data:image')?'Photo':media.startsWith('data:video')?'Video':'Voice note';
+    const mediaName=()=>album?album.length+' photos':media.startsWith('data:image')?'Photo':media.startsWith('data:video')?'Video':'Voice note';
     function draft(){
       bar.hidden=!quote&&!media&&!attachment;
       const label=attachment?attachment.name+' · '+files.size(attachment.size):media&&mediaName();
@@ -252898,9 +253666,15 @@ window.FarmWhat=(()=>{
     }
     $('#wt-photo').ariaLabel=max?'Attach a file up to '+files.size(max):'Attach a photo or video';
     $('#wt-photo').onclick=()=>file.click();
-    file.onchange=async()=>{
-      const chosen=file.files[0];file.value='';
+    // Android's regular document picker also handles arbitrary files. Its
+    // image-only multi-picker is available through Menu → Photo album.
+    if(!window.PorchNative||apple())file.multiple=true;
+    $('#wt-album').onclick=()=>{toggle(false);albumPick.click();};
+    file.onchange=albumPick.onchange=async event=>{
+      const input=event.target,selection=[...input.files],chosen=selection[0];input.value='';
       if(!chosen||!alive()||sending||editing)return;
+      if(selection.length>12)return warn('Choose up to 12 photos.');
+      if(selection.length>1&&selection.some(f=>!f.type.startsWith('image/')))return warn('Choose only photos for an album.');
       discard();draft();warn('');
       if(!max){
         const film=tubeFilm(chosen);
@@ -252908,6 +253682,15 @@ window.FarmWhat=(()=>{
       }
       editing=send.disabled=voice.disabled=$('#wt-photo').disabled=true;
       try{
+        if(selection.length>1){
+          const images=[];
+          for(const image of selection){
+            warn('Preparing photo '+(images.length+1)+' of '+selection.length+'…');
+            images.push(await photo(image));
+            if(!alive())return;
+          }
+          album=images;media=images[0];draft();warn('');return;
+        }
         if(max&&files.asFile(chosen,max)){
           attachment=chosen;draft();return;
         }
@@ -252965,7 +253748,7 @@ window.FarmWhat=(()=>{
       b.disabled=true;
       try{
         const preview=m.media==='video'&&!local&&!play;
-        const content=local||(await api('media',{room:target.room,message:m.id,preview:preview||undefined})).content;
+        const content=local||(await api('media',{room:target.room,message:m.id,photo:Number(b.dataset.photo)||undefined,preview:preview||undefined})).content;
         if(!alive()||!b.isConnected){
           // A photo viewer or settings sheet may have covered the thread.
           b.dataset.preview=m.id;previews.observe(b);
@@ -252987,7 +253770,7 @@ window.FarmWhat=(()=>{
           const img=new Image();img.alt='Photo';img.src=content;
           await img.decode();
           b.replaceChildren(img);b.setAttribute('aria-label','View photo');
-          b.onclick=()=>{if(alive())showPicture('Photo',img.src);};
+          b.onclick=()=>{if(alive())showPicture(b.dataset.photo?'Photo '+(+b.dataset.photo+1):'Photo',img.src);};
         }else{
           clips.set(b,FarmWhatVoice.player(b,m.media,content,warn));
           if(play&&!document.hidden)b.querySelector('.wt-play').click();
@@ -253030,7 +253813,19 @@ window.FarmWhat=(()=>{
           if(m.media){
             const b=el.querySelector(':scope > .wt-thumb,:scope > .wt-media');
             b.dataset.kind=m.media;
-            if(photo)b.onclick=()=>loadMedia(b,m);
+            if(photo){
+              b.onclick=()=>loadMedia(b,m);
+              if(Number.isInteger(m.albumSize)&&m.albumSize>1&&m.albumSize<=12){
+                const grid=document.createElement('div');grid.className='wt-album';
+                b.before(grid);grid.append(b);
+                for(let i=1;i<m.albumSize;i++){
+                  const tile=document.createElement('button');
+                  tile.type='button';tile.className='wt-thumb';tile.textContent='Photo '+(i+1);
+                  Object.assign(tile.dataset,{kind:'photo',preview:m.id,photo:i});
+                  tile.onclick=()=>loadMedia(tile,m);grid.append(tile);previews.observe(tile);
+                }
+              }
+            }
             if(fileMessage){
               remote.set(b,files.show(b,m,target.room,alive,warn));
             }else if(sentMedia?.id===m.id&&m.sender===data.self){
@@ -253045,7 +253840,23 @@ window.FarmWhat=(()=>{
         el.querySelector('footer').innerHTML=stamp(m.at)+status(m.status);
         after=el;
       }
-      if(older)log.scrollTop=log.scrollHeight-bottom-log.clientHeight;
+      if(cutoff&&!log.querySelector('.wt-newer')){
+        const recent=document.createElement('button');
+        recent.type='button';recent.textContent='Jump to latest';recent.className='wt-newer';
+        recent.onclick=()=>{
+          cutoff=0;rows=[];log.replaceChildren();
+          refresh().catch(warn);
+        };
+        log.append(recent);
+      }
+      if(focus){
+        const hit=log.querySelector('article[data-id="'+focus+'"]');
+        if(hit){
+          hit.classList.add('wt-hit');
+          hit.scrollIntoView({block:'center'});
+          focus=0;
+        }else if(!more){focus=0;warn('This message is no longer available.');}
+      }else if(older)log.scrollTop=log.scrollHeight-bottom-log.clientHeight;
       // Keep the bubble under the finger when a poll lands mid-press.
       else if(initial||stick&&!reactions.active)log.scrollTop=log.scrollHeight;
       requestAnimationFrame(seen);
@@ -253053,13 +253864,15 @@ window.FarmWhat=(()=>{
     async function refresh(older=false,own=false){
       if(target.participants||sending&&!own)return;
       const seq=++revision,started=reactions.version;
-      const packet=await api('thread',{...target,typing:Date.now()-typing<2600,...(older?{before:rows[0].id}:reactions.watch())});
+      const packet=await api('thread',{...target,...(cutoff?{before:cutoff}:{}),typing:Date.now()-typing<2600,...(older?{before:rows[0].id}:reactions.watch())});
       if(!alive()||seq!==revision)return;
       delete log.dataset.new;
       if(packet.unreadIds)refreshPhone(packet,data.self);
       $('.wt-presence').textContent=packet.typing.length?packet.typing.map(x=>name(data,x)).join(', ')+' typing…':group?packet.ids.map(id=>name(data,id)).join(', '):'';
       if(group&&!editing&&((packet.picture||null)!==version||version&&!$('.wt-tools img')))displayPhoto(packet.picture||null);
       if(packet.messages.length)target={room:packet.room};
+      if(!mute.disabled&&packet.mutedUntil!==undefined)mutedUntil=packet.mutedUntil;
+      muteLabels();flushQueue(outbox());
       if(older||!rows.length||packet.messages[0]?.id<=rows[0].id)more=packet.more;
       const merged=new Map(rows.map(m=>[m.id,m]));
       reactions.merge(merged,packet,older,started);
@@ -253071,6 +253884,7 @@ window.FarmWhat=(()=>{
       const body=msg.value.trim()||attachment?.name||mediaName();
       const fields={...target,body,quote:quote?.id};
       if(media)Object.assign(fields,{media,poster});
+      if(album)fields.albumSize=album.length;
       // This draft belongs to one chat. A poll can resolve peer to room
       // after a lost Send reply, but retrying must keep the same nonce.
       const fingerprint=JSON.stringify([body,fields.quote]);
@@ -253081,9 +253895,24 @@ window.FarmWhat=(()=>{
       }
       sending=send.disabled=msg.disabled=voice.disabled=$('#wt-photo').disabled=true;send.textContent='…';revision++;warn('');
       try{
-        const result=lastAttempt.upload?await lastAttempt.upload.send(fields,alive,progress):
-          await api('send',{...fields,nonce:lastAttempt.nonce});
+        let result;
+        if(lastAttempt.upload)result=await lastAttempt.upload.send(fields,alive,progress);
+        else{
+          const box=await outbox().ready;
+          if(!alive()||!here(box))return;
+          const job={title,chat:thisChat,fields:{...fields,nonce:lastAttempt.nonce},album,picture:pendingPhoto};
+          if(!box.jobs.length){
+            try{result=await transmit(job,()=>here(box));}
+            catch(e){if(!transient(e))throw e;job.next=Date.now()+10000;}
+          }
+          if(!result){
+            box.jobs.push(job);saveQueue(box);paintQueue(box);
+            pendingPhoto=null;quote=null;discard();typing=0;msg.value='';draft();
+            return;
+          }
+        }
         if(!alive())return;
+        if(cutoff){cutoff=0;rows=[];log.replaceChildren();}
         if(fields.media)sentMedia={id:result.id,content:fields.media};
         target={room:result.room};lastAttempt=null;quote=null;discard();typing=0;msg.value='';draft();
         if(pendingPhoto){
@@ -253106,17 +253935,24 @@ window.FarmWhat=(()=>{
     };
     poll(async()=>{await refresh();await seen();},1600);
   }
-  function openAlert(id){
+  function openAlert(id,number=0){
     if(!id||id!==key()||FarmLife.visiting||window.FarmNameless?.active)return;
     if(modal.open&&modal.dataset.kind!=='life-phone'){
-      if(document.querySelector('#wt'))return;
-      // Preserve a draft or another activity until the player closes it.
-      modal.addEventListener('close',()=>{if(!modal.open&&id===key())openAlert(id);},{once:true});
-      return;
+      // Keep a live composer or unrelated page on Back. A summary points
+      // to the inbox, while a per-message tap is looked up after sign-in.
+      if(!number&&document.querySelector('#wt'))return;
+      FarmNavigation.push();
     }
-    open();
+    open(null,Number.isSafeInteger(number)&&number>0?number:0);
   }
-  function resume(){refreshAlerts();next=0;sync();}
+  function resume(){
+    refreshAlerts();next=0;
+    // A warm alert may arrive while another What? chat is already open.
+    if(notify?.whatRefresh&&key()&&document.querySelector('#wt')){
+      const id=key();
+      api('list').then(list=>{if(key()===id&&!document.hidden)return delivered(list);}).catch(()=>{});
+    }else sync();
+  }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
   return {open,badge,sync,openAlert,resume};
 })();
@@ -256660,8 +257496,8 @@ window.FarmFollow=(()=>{
     if(!chip)return;
     chip.hidden=!active;
     const who=name(active);
-    chip.textContent=active?'Following '+who+'  ×':'';
-    chip.setAttribute('aria-label','Stop following '+who);
+    chip.textContent=active?'Following '+who+(zombie?' · Offline':'')+'  ×':'';
+    chip.setAttribute('aria-label','Stop following '+who+(zombie?' · Offline game character':''));
   }
   function end(reason='',release=true){
     if(!active&&!request)return false;
@@ -256729,7 +257565,7 @@ window.FarmFollow=(()=>{
     }
     // A reconnect must pass the same room, access and cycle checks as a
     // first tap. Let the next walking frame move us, never dismiss a dialog.
-    if(sent?.resume)zombie=false;
+    if(sent?.resume){zombie=false;label();}
     if(sent?.resolve){
       if(!FarmLife.household&&!FarmSpaceTime.at())FarmSpaceTime.setAt();
       if(!FarmGame.joinTrail(pose))return end('No safe landing here. Try again outside.');
@@ -257912,9 +258748,9 @@ window.FarmSpaceTime=(()=>{
   const pad=n=>String(n).padStart(2,'0');
   const dateOf=t=>t.year+'-'+pad(t.month+1)+'-'+pad(t.day);
   const hm=n=>pad(Math.floor(n/60))+':'+pad(n%60);
-  // Keep one working bookmark alongside the household's other saved visits.
+  // The one-tap @ and named bookmarks use the same save and travel checks.
   // The source is the player on the ground, never a destination in the picker.
-  function setAt(){
+  function setAt(name=''){
     if(!allowed()||!FarmGame.isOpen())return false;
     const t=FarmDay.time();
     const point={...FarmDay.position(),townId:FarmTowns.key,age:FarmYears.age(),
@@ -257925,14 +258761,14 @@ window.FarmSpaceTime=(()=>{
       const district=FarmLondon.here();
       point.label=FarmLondon.nodes.find(s=>s.id===district)?.name||point.label;
     }
-    const saved=FarmLife.set('visitsByAge',{...FarmLife.get('visitsByAge',{}),'@':point});
+    const saved=FarmLife.merge({visitsByAge:{...FarmLife.get('visitsByAge',{}),[name?'@:'+name:'@']:point}});
     if(saved)FarmGame.releaseTravelStage();
     return saved;
   }
-  function at(){
+  function at(name=''){
     if(!allowed()||!FarmGame.isOpen())return;
-    const p=FarmLife.get('visitsByAge')?.['@'];
-    if(p===undefined&&FarmLife.household){
+    const p=FarmLife.get('visitsByAge')?.[name?'@:'+name:'@'];
+    if(!name&&p===undefined&&FarmLife.household){
       const stage=FarmReturnTrip.live();
       if(stage)return {...stage,home:true,age:3,travel:true};
       const away=FarmTowns.scheduledHoliday()||FarmWilmingtonVisit.liveStay();
@@ -257957,8 +258793,8 @@ window.FarmSpaceTime=(()=>{
     }
     return goAt();
   }
-  function goAt(){
-    const point=at();
+  function goAt(name=''){
+    const point=at(name);
     if(!point)return false;
     FarmFollow.end();
     const before=FarmDay.position(),age=FarmYears.age();
@@ -257988,6 +258824,43 @@ window.FarmSpaceTime=(()=>{
     if(FarmTowns.guiding)FarmTowns.guide('');
     FarmGame.note('@ · '+point.label+' · '+hm(point.preview),4);
     return true;
+  }
+  function bookmarks(){
+    if(!allowed()||!FarmGame.isOpen())return;
+    const names=Object.keys(FarmLife.get('visitsByAge',{})).filter(key=>key.startsWith('@:')&&key.length>2).map(key=>key.slice(2));
+    const root=FarmPage.show('Saved places and times',
+      '<div class="st-names"><input maxlength="48" placeholder="Name this spot" aria-label="Bookmark name">'+
+      '<button class="life-option" type="button">Save here</button></div><small role="status" class="life-note"></small><div class="st-saved"></div>',[],'bookmarks');
+    const input=root.querySelector('input'),message=root.querySelector('small'),list=root.querySelector('.st-saved');
+    const save=()=>{
+      const name=input.value.trim();
+      if(!name){message.textContent='Give this spot a name.';return input.focus();}
+      if(Object.hasOwn(FarmLife.get('visitsByAge',{}),'@:'+name)){message.textContent='That name is taken. Try a different one.';return;}
+      if(!setAt(name)){message.textContent='Couldn’t save this spot.';return;}
+      FarmNavigation.replace();bookmarks();
+    };
+    root.querySelector('button').onclick=save;
+    input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();save();}};
+    message.textContent=names.length?'Tap a name to go back.':'Save today’s place and time. Reset @ leaves these bookmarks alone.';
+    for(const name of names.reverse()){
+      const point=at(name),row=document.createElement('div');
+      row.className='st-names';
+      const visit=document.createElement('button'),caption=document.createElement('small'),remove=document.createElement('button');
+      visit.type=remove.type='button';visit.className=remove.className='life-option';
+      caption.textContent=point?point.label+' · '+point.previewDate+' · '+hm(point.preview):'Unavailable';
+      visit.append(name,caption);visit.disabled=!point;
+      visit.onclick=()=>{if(!goAt(name))message.textContent='That spot is unavailable.';};
+      remove.textContent='Remove';remove.setAttribute('aria-label','Remove '+name);
+      remove.onclick=()=>FarmPage.show('Remove bookmark?',FarmPage.text(name),[
+        ['Remove',()=>{
+          const marks={...FarmLife.get('visitsByAge',{})};
+          delete marks['@:'+name];
+          if(FarmLife.merge({visitsByAge:marks})){row.remove();FarmNavigation.pop();}
+        },'remove-bookmark'],
+        ['Cancel',()=>FarmNavigation.pop(),'cancel']
+      ]);
+      row.append(visit,remove);list.append(row);
+    }
   }
   const globe=[
     ['North America','United States','austin boone carlsbad chapel charlotte escondido greenville lajolla losangeles newyork pasadena rockyriver saltlake sandiego santabarbara seattle wilmington woodstock','USA US America'],
@@ -258103,6 +258976,7 @@ window.FarmSpaceTime=(()=>{
         <div class="st-find"><button type="button" data-st="back">‹ Back</button><input type="search" autocomplete="off" aria-label="Person, place or time" placeholder="Person, place or time" enterkeyhint="go" spellcheck="false"><button type="button" data-st="follow">Follow</button></div>
         <div class="st-at"><button type="button" data-st="at" aria-label="Go to @" aria-describedby="st-mark" title="Go to @">Go to @<span id="st-mark"><span></span><time></time></span></button>
           <button type="button" data-st="set-at" title="Save your current place and time">Save @</button>
+          <button type="button" data-st="bookmarks" title="Name and revisit places and times" aria-label="Named bookmarks">★</button>
           <button type="button" data-st="reset-at" title="Reset @ and go home now" hidden>Reset @</button></div>
         <div class="st-time"><input type="date" aria-label="Travel date" min="1900-01-01" max="2199-12-31" value="${dateOf(initialClock)}">
         <input type="time" aria-label="Travel time" value="${hm(initialClock.minutes)}">
@@ -258141,6 +259015,7 @@ window.FarmSpaceTime=(()=>{
       FarmGame.summonYahweh();
     };
     const jump=get('[data-st=at]'),reset=get('[data-st=reset-at]');
+    get('[data-st=bookmarks]').onclick=bookmarks;
     function showAt(){
       const p=at();
       jump.disabled=!p;
@@ -258155,7 +259030,7 @@ window.FarmSpaceTime=(()=>{
     get('[data-st=set-at]').onclick=()=>{
       const saved=setAt();
       showAt();
-      msg.textContent=saved?'Saved your current place and time.':'Couldn’t save @ on this device.';
+      msg.textContent=saved?'Saved @. Tap ★ to name more spots.':'Couldn’t save @ on this device.';
     };
     jump.onclick=()=>{if(!goAt())msg.textContent='That spot is unavailable. Try setting @ again.';};
     showAt();
@@ -258547,6 +259422,7 @@ window.FarmSpaceTime=(()=>{
         callCloud,
         {id:'follow',name:FarmFollow.target?'Stop following':'Follow someone',hint:'Travel together.',icon:'people',visit:()=>follow.click()},
         {id:'mark',name:'Save @',hint:'Remember this place and time.',icon:'bookmark',visit:()=>get('[data-st=set-at]').click()},
+        {id:'bookmarks',name:'Named bookmarks',hint:'Save and revisit several places and times.',icon:'bookmark',visit:bookmarks},
         {id:'return',name:'Go to @',hint:'Return to your saved spot.',icon:'home',visit:()=>{if(jump.disabled)msg.textContent='Save a spot first.';else jump.click();}},
         ...(FarmLife.household?[{id:'reset-at',name:'Reset @',hint:'Clear your saved spot and go home now.',icon:'home',visit:()=>reset.click()}]:[]),
         {id:'live',name:'Return to the present',icon:'clock',visit:()=>when({stamp:'home'})},
@@ -258838,7 +259714,7 @@ window.FarmSystem=(()=>{
     if(own)family(root);
     const prefs=document.createElement('section');
     prefs.className='sys-prefs';
-    prefs.innerHTML='<label class="sys-grug"><span>Grug<small></small></span><input type="checkbox" id="sys-grug"></label>'+
+    prefs.innerHTML='<label class="sys-grug"><span>Grug · Talk simple<small></small></span><input type="checkbox" id="sys-grug"></label>'+
       '<section class="kit-row sys-order"><h3 id="sys-order"><i aria-hidden="true"></i>Sort apps</h3>'+
       '<div class="kit-switch" role="group" aria-labelledby="sys-order" aria-description="Stars stay first. Pinned apps stay in place.">'+
       button('name','Name')+button('sort','Color')+'</div></section>';
@@ -258870,7 +259746,7 @@ window.FarmSystem=(()=>{
       link(data,'save',appIcon('saves'),'Game saves',()=>FarmSave.menu());
       link(data,'backup',FarmKit.icon('family'),'Family backup',backup);
     }
-    const updates=link(data,'updates',appIcon('updates'),guest?'Update All':'Updates',()=>FarmUpdates.open());
+    const updates=link(data,'updates',appIcon('updates'),'Update All',()=>FarmUpdates.open());
     FarmKit.updateWifiRow(data);
     function showUpdate(){
       const ready=FarmUpdates.ready();
@@ -260397,7 +261273,8 @@ window.FarmYahweh=(()=>{
 /* In priority order. The first option is the agent's prediction, never an
    answer. Keep IDs stable across releases. Use a new ID if meaning changes. */
 'use strict';
-window.FarmAdminQuestions=[
+// Original wording is needed to read the choices stored on earlier phones.
+window.FarmAdminPreviousQuestions=[
   {"id":"what-alert","area":"What?","q":"When you tap a message alert, where should you land?","options":["The exact message in its chat","The first unread message in that chat","Keep opening the chat list"]},
   {"id":"update-details","area":"Updates","q":"What would you like to know before installing an update?","options":["What changed since my version","Just the latest changes","Keep versions and status"]},
   {"id":"phone-find","area":"Phone","q":"How should you find one app among all those icons?","options":["Add a search button","Group apps by job","Keep scrolling and stars"]},
@@ -260450,6 +261327,361 @@ window.FarmAdminQuestions=[
   {"id":"secret-doors","area":"Exploration","q":"How should the map handle secret trips hidden in postcards and tickets?","options":["Mark the ones I’ve discovered","Show a question mark near every hidden route","Keep the clues on the ground"]}
 ];
 
+// The two readings ask for the same decision. Keep the choices in one place
+// so changing the reading level never changes what an answer means.
+window.FarmAdminQuestions=[
+  {
+    id:'phone-lost-app',area:'Phone',
+    grug:'You put Music in a folder and forgot which one. How do you find it?',
+    q:'Which shortcut should locate an app across every folder on the in-game phone?',
+    why:'Search takes some typing. A list lets you look through every app at once.',
+    options:['Type its name in a search box','Open an A–Z list of all apps','Look through my folders']
+  },
+  {
+    id:'what-lock-screen',area:'What?',
+    grug:'Your real phone is locked. What should a new What? message show?',
+    q:'How much of an incoming What? message should appear on your device’s lock screen?',
+    why:'Someone next to you might see the alert, too.',
+    options:['Just the sender’s name','The name and a few words','Only “New message”']
+  },
+  {
+    id:'car-short-list',area:'Cars',
+    grug:'When you call a car in the game, which places should come first?',
+    q:'How should Cars sort destinations before you type a place name?',
+    why:'The first few stops fit on screen without scrolling.',
+    options:['My saved places, then recent stops','The closest places first','The airport, then A–Z']
+  },
+  {
+    id:'voice-playback',area:'What?',
+    grug:'A friend sends a ten-minute voice note. How would you listen faster?',
+    q:'Which playback control would you use for long voice messages?',
+    why:'Speeding up speech and cutting out pauses sound different.',
+    options:['Choose 1×, 1.5× or 2× speed','Skip long silences','I’d use the slider I have now']
+  },
+  {
+    id:'calendar-overlap',area:'Travel',
+    grug:'Your calendar shows the same flight twice. What should you see?',
+    q:'How should the flight picker handle two calendar entries with the same flight number, date and route?',
+    why:'You might have a family calendar entry and a ticket for the same flight.',
+    options:['Show one flight and let me see both entries','Show both with a “Possible copy” tag','List both as usual']
+  },
+  {
+    id:'phone-last-view',area:'Phone',
+    grug:'You put the game phone away to walk. Where should it open next time?',
+    q:'Which screen should the in-game phone restore after you return to the world?',
+    why:'Opening the same app is handy on a walk, but it adds a tap to reach other apps.',
+    options:['The app I left open','My last page of icons','The first page of icons']
+  },
+  {
+    id:'follow-back-online',area:'Follow',
+    grug:'You’re following Luna’s character. Luna comes back online. What now?',
+    q:'When a friend reconnects, how should Follow switch from their offline character to their live position?',
+    why:'Luna might be across town when she comes back.',
+    options:['Ask before taking me to her','Take me straight to her','Stay here and stop following']
+  },
+  {
+    id:'zoo-replay',area:'San Diego Zoo',
+    grug:'Luna wants the elephant to do that trick again. What should she tap?',
+    q:'How should a child replay the last animal trick without starting the visit over?',
+    why:'A child who can’t read yet needs a target she can spot.',
+    options:['The elephant itself','A big round arrow','The same trick in the menu']
+  },
+  {
+    id:'what-late-send',area:'What?',
+    grug:'“Meet me here” is still waiting to send an hour later. What now?',
+    q:'If a What? message has waited offline for over an hour, what should happen when the connection returns?',
+    why:'The plan may have changed while your phone had no signal.',
+    options:['Ask if I still want to send it','Send it as soon as I’m online','Put it back in the typing box']
+  },
+  {
+    id:'bookmark-preview',area:'Space Time',
+    grug:'You saved two trips called “The beach.” How do you tell them apart?',
+    q:'What should distinguish two Space Time bookmarks with the same title?',
+    why:'A name alone can send you to the wrong summer.',
+    options:['A little picture and the date','The town and the full date','Ask me to pick a different name']
+  },
+  {
+    id:'jarrod-visit',area:'Wilmington',
+    grug:'You stop by Jarrod’s house and tap him. What should he do first?',
+    q:'How should visiting Jarrod at home connect to the Six Feet Apart quest?',
+    why:'You might just want to hang out without starting a quest.',
+    options:['Offer a chat, music or the quest','Say hello, with a button for the quest','Open the quest right away']
+  },
+  {
+    id:'story-return',area:'Six Feet Apart',
+    grug:'You haven’t played in a week. What would help you pick up the story?',
+    q:'What context should appear when you resume a Six Feet Apart save after seven days away?',
+    why:'A reminder can help you remember whom you were trying to find.',
+    options:['Two lines about what happened and where to go','The last few things people said','Just put me back where I was']
+  },
+  {
+    id:'boss-retry-tip',area:'Six Feet Apart',
+    grug:'The same boss beats you twice. What would help on your third try?',
+    q:'Which optional aid should appear after two consecutive losses to the same boss?',
+    why:'A clue can save time, but it can also give away the trick.',
+    options:['A hint button for the move that got me','A practice round','Just let me try again']
+  },
+  {
+    id:'arcade-slow-section',area:'Tilt arcade',
+    grug:'One stretch of Neon Tides trips you up. How should you practice it?',
+    q:'Which practice mode should the dance machine offer for a difficult sequence in Neon Tides?',
+    why:'Replaying the whole song can mean waiting a minute for five hard seconds.',
+    options:['Loop that bit at half speed','Play the whole song slower','Stick to full-speed runs']
+  },
+  {
+    id:'arcade-restart',area:'Mini games',
+    grug:'Your thumb slips and hits Start over. How do you save the round?',
+    q:'Which safeguard should protect a mini game in progress from an accidental restart?',
+    why:'A second tap slows down players who restart a lot.',
+    options:['Ask before starting over','Show Undo for five seconds','Hold the button to start over']
+  },
+  {
+    id:'tree-wrong-tool',area:'Tools',
+    grug:'You tap a tree while holding a fishing rod. What should happen?',
+    q:'How should the game handle an attempt to use the wrong tool on a tree?',
+    why:'Switching tools for you saves taps but puts away the rod.',
+    options:['Get the axe ready and wait for another tap','Offer a “Use axe” button','Tell me which tool I need']
+  },
+  {
+    id:'water-empty',area:'Garden',
+    grug:'You run out of water halfway down a row. What would help?',
+    q:'What should the game offer when the watering can runs dry during planting?',
+    why:'Finding water can take longer than watering the garden.',
+    options:['Point to the closest place to fill up','Offer to walk me there','Just tell me the can is empty']
+  },
+  {
+    id:'fish-learning',area:'Fishing',
+    grug:'A fish keeps getting away. What clue do you want?',
+    q:'How much should Fishing reveal about a species after a failed catch?',
+    why:'The way a fish moves can help you catch the next one.',
+    options:['Tell me how it moved and what to try','Show its name only','Keep it a mystery until I catch it']
+  },
+  {
+    id:'nature-missing',area:'Nature',
+    grug:'You found four of the five fish in town. What should the last spot show?',
+    q:'How should the town checklist display a species you haven’t caught yet?',
+    why:'A hint helps you finish the list but can spoil a surprise.',
+    options:['A shadow and a hint about where to fish','Its name and a picture','Only a question mark']
+  },
+  {
+    id:'nature-first-memory',area:'Nature',
+    grug:'You catch your first trout. What should Nature keep about that day?',
+    q:'Which detail should your Nature entry preserve about the first catch of a species?',
+    why:'Later catches could be bigger, but you only get one first catch.',
+    options:['A little picture of the spot and the date','Just the place and date','Keep only my biggest catch']
+  },
+  {
+    id:'zoo-say-again',area:'San Diego Zoo',
+    grug:'Luna wants to hear “xiàng” one more time. What should she tap?',
+    q:'How should the zoo sign let Luna repeat just the Mandarin name after hearing both languages?',
+    why:'She might want to practice one word a few times in a row.',
+    options:['A speaker beside each name','One button that switches languages','Replay both names together']
+  },
+  {
+    id:'backyard-show',area:'Wilmington',
+    grug:'You’re at Susie’s backyard movie screen. What else should it play?',
+    q:'Which additional source should be available at the backyard cinema alongside The Travelling Hat?',
+    why:'This decides what you can put on for a family movie night in the game.',
+    options:['A video from Creator','A video saved on my phone','A slide show of game pictures','Keep just The Travelling Hat']
+  },
+  {
+    id:'beach-history',area:'Wrightsville Beach',
+    grug:'The beach is empty. How should you find a day when everyone was there?',
+    q:'How should Space Time reveal past group outings at Wrightsville Beach?',
+    why:'Showing the exact day makes it easy to meet the group but takes away the hunt.',
+    options:['Offer to take me to that day','Show me the dates and let me travel','Let me stumble on the outing']
+  },
+  {
+    id:'old-map-ride',area:'Map',
+    grug:'You found a hidden trip last week. What should tapping its map pin do?',
+    q:'What action should a discovered secret route offer from its marker on the map?',
+    why:'You may want to walk back to the ticket or go straight to the other end.',
+    options:['Guide me back to the ticket or postcard','Offer to take the trip again','Show me the clue I found']
+  },
+  {
+    id:'flight-stub',area:'Flights',
+    grug:'You flew from Austin to Seoul. What should that old ticket help you do?',
+    q:'Which shortcut should appear on a used in-game boarding pass?',
+    why:'Flying home and repeating a favorite trip start in different cities.',
+    options:['Set up the flight home','Fly the same way again from Austin','Just look at the old ticket']
+  },
+  {
+    id:'clock-other-day',area:'Clock',
+    grug:'It’s Monday in Seoul and Sunday at home. How should the clock show that?',
+    q:'How should the travel clock flag a date difference between local time and home time?',
+    why:'It’s easy to call on the wrong day when you only see the hour.',
+    options:['Put the day beside both times','Add “Yesterday” or “Tomorrow” by home time','Show dates when I tap the clock']
+  },
+  {
+    id:'missed-flight',area:'Travel',
+    grug:'Your real flight has landed, but your character is still at the gate. What now?',
+    q:'When you reopen the game after a selected calendar flight, how should your character catch up?',
+    why:'You might want to play out the flight even after you’ve arrived.',
+    options:['Offer to jump to the arrival gate','Put me at the arrival gate','Let me board and fly as usual']
+  },
+  {
+    id:'route-wrong-turn',area:'Directions',
+    grug:'You leave the route to visit a friend. What should the arrow do?',
+    q:'How should walking directions respond when you enter a building along the way?',
+    why:'An arrow can get in the way while you’re looking around inside.',
+    options:['Hide inside and come back outside','Keep pointing me toward the exit','Ask if I’m done with the route']
+  },
+  {
+    id:'translation-signs',area:'Pyongyang',
+    grug:'You turn on Translate and read a street sign. What should you see?',
+    q:'How should translated street signs display English alongside the original Korean?',
+    why:'Keeping both helps you learn the words but takes up more space.',
+    options:['Korean with English underneath','English, with Korean on a tap','English only']
+  },
+  {
+    id:'letter-open',area:'Letters to Luna',
+    grug:'You leave Luna a letter for later. When should it be ready to open?',
+    q:'How should the writer choose when a future letter becomes available to Luna?',
+    why:'A birthday is easy to pick, but some memories belong to a different day.',
+    options:['Let me choose a birthday or any date','Use her 18th birthday for every letter','Let her open it whenever she wants']
+  },
+  {
+    id:'letter-preview',area:'Letters to Luna',
+    grug:'What should Luna see on the outside of a letter before she opens it?',
+    q:'Which details should identify a future letter while its contents are still sealed?',
+    why:'A photo might give away what you wanted to save for later.',
+    options:['Who wrote it and when it opens','A title I write on the envelope too','A small copy of the picture too']
+  },
+  {
+    id:'faces-favorites',area:'Faces',
+    grug:'After the family row, who should be easiest to find in Faces?',
+    q:'Which people should appear immediately below the fixed family row in Faces?',
+    why:'The first few faces fit on the phone without changing pages.',
+    options:['People I pin there','People I visited lately','Leave everyone in their usual spot']
+  },
+  {
+    id:'contact-same-name',area:'Contacts',
+    grug:'Two people are named Alex. How should you tell them apart in search?',
+    q:'What should distinguish contacts with identical names in results from the same tab?',
+    why:'You want to know which Alex you’re about to text.',
+    options:['A picture and the last four phone digits','A nickname I can set','Their full phone numbers']
+  },
+  {
+    id:'what-search-order',area:'What?',
+    grug:'You search for “airport” and get 40 messages. Which should come first?',
+    q:'How should What? order matching messages from multiple conversations?',
+    why:'The newest message and the one from your favorite chat may be different.',
+    options:['Newest messages first','Group them by chat','Messages from my open chat first']
+  },
+  {
+    id:'what-album-fail',area:'What?',
+    grug:'One of six pictures won’t upload. What should happen to the other five?',
+    q:'How should What? handle a photo album when one upload fails?',
+    why:'A missing picture might be the one that explains the rest.',
+    options:['Hold the album and offer to retry that picture','Ask whether to send the five now','Send the five and flag the missing one for me']
+  },
+  {
+    id:'what-mute-direct',area:'What?',
+    grug:'You mute a group. Someone tags you by name. Should your real phone buzz?',
+    q:'Should a direct mention override the mute timer for a What? group conversation?',
+    why:'One message may need your attention even when the rest can wait.',
+    options:['Stay quiet until the timer ends','Offer “Allow mentions” when I mute','Always alert me for a tag']
+  },
+  {
+    id:'sms-return-draft',area:'SMS',
+    grug:'You start a text and get a reply before you send it. What should you see?',
+    q:'How should SMS restore a draft when a newer message has arrived in that conversation?',
+    why:'The reply may have answered the question you were typing.',
+    options:['Show the reply above my draft','Keep my draft folded up until I tap it','Open my draft where I left off']
+  },
+  {
+    id:'update-order',area:'Update All',
+    grug:'You’ve missed five updates. How should you catch up on what changed?',
+    q:'How should Update All organize the changes between your installed version and the latest one?',
+    why:'A long list can bury a change to the one app you use every day.',
+    options:['Group changes by app','Newest version first','Oldest version first']
+  },
+  {
+    id:'backup-check',area:'Backup',
+    grug:'Before you restore a backup, what do you want to check?',
+    q:'Which comparison would help you choose between the current game and an older family backup?',
+    why:'Yesterday’s backup might be missing a person or a game you saved today.',
+    options:['Show what would change side by side','Show the date and number of saves and people','Show just the date and file name']
+  },
+  {
+    id:'creator-failed-job',area:'Creator',
+    grug:'The first video won’t download. Should the second one start?',
+    q:'How should the Creator download queue handle a failed item when others are waiting?',
+    why:'One broken link could hold up the rest of the list.',
+    options:['Start the next one and show Retry on the first','Try the first one once more, then move on','Wait for me to choose']
+  },
+  {
+    id:'tubes-new-version',area:'Tubes',
+    grug:'You’re halfway through a video when a new cut comes out. What should a tap play?',
+    q:'When a newer 16-bit cut appears, which version should Tubes open if the previous cut is unfinished?',
+    why:'The same minute in two cuts might show different scenes.',
+    options:['Resume my cut and offer the new one','Start the new cut and offer to resume the old one','Ask me which cut to open']
+  },
+  {
+    id:'video-near-end',area:'Videos',
+    grug:'You close a five-minute video with five seconds left. Where should it start next time?',
+    q:'Should the player treat a five-minute video as finished if you leave during the last five seconds?',
+    why:'Resuming for five seconds may mean hitting Play twice.',
+    options:['Start from the beginning','Play the last five seconds','Ask which I want']
+  },
+  {
+    id:'music-game-songs',area:'Music',
+    grug:'You hear a song while walking around town. Where should you find it in Music?',
+    q:'How should the Music app include tracks from the game soundtrack in its library?',
+    why:'Putting game music in All also changes what you hear on shuffle.',
+    options:['In All, mixed in with my songs','On a Game music tab only','Leave the soundtrack out of Music']
+  },
+  {
+    id:'music-song-id',area:'Music',
+    grug:'You like the song playing in town. How should you find out its name?',
+    q:'Where should Ancestral identify the current background track as you explore?',
+    why:'A song title can help you find it again, but it can cover up the view.',
+    options:['On the game phone when I open it','Flash the title when the song starts','Show it only inside Music']
+  },
+  {
+    id:'audio-collision',area:'Sound',
+    grug:'You’re playing music and tap Listen at the zoo. What should the music do?',
+    q:'How should background music respond while the zoo reads an animal sign aloud?',
+    why:'The music can drown out a new word.',
+    options:['Get quieter, then turn back up','Pause, then pick up where it stopped','Keep playing at the same volume']
+  },
+  {
+    id:'folders-shrink',area:'Phone',
+    grug:'You drag an app out of a folder. Just one app is left. Keep the folder?',
+    q:'How should the in-game phone handle a folder reduced to a single app?',
+    why:'Removing it saves a tap but loses the folder name.',
+    options:['Put the last app in the folder’s spot','Keep the named folder','Ask each time']
+  },
+  {
+    id:'controls-layout',area:'Controls',
+    grug:'You turn your phone sideways. Should the buttons stay the same size?',
+    q:'How should the size setting for the D-pad and action buttons carry over to landscape mode?',
+    why:'Your thumbs reach different spots when you turn the phone.',
+    options:['Let me pick a size for each way I hold it','Use one size both ways','Fit the buttons to the wider screen']
+  },
+  {
+    id:'admin-skip-reason',area:'Admin',
+    grug:'A question makes no sense. How should you tell me what’s wrong?',
+    q:'How should Admin let you mark a question as unclear without choosing an answer?',
+    why:'Right now a skip could mean “I don’t care” or “I don’t understand.”',
+    options:['Add a “What do you mean?” button','Offer a note to explain why I skipped','Keep a single Skip button']
+  },
+  {
+    id:'admin-guess',area:'Admin',
+    grug:'Should you see my guess before you pick an answer?',
+    q:'When should Admin reveal which option the agent predicted you would choose?',
+    why:'A guess can save you time or sway your answer.',
+    options:['Show it up front','Reveal it after I pick','Show guesses only in the email']
+  },
+  {
+    id:'admin-repeat-email',area:'Admin',
+    grug:'You email 20 answers, then answer five more. What should the next draft include?',
+    q:'How should Admin prepare a second email for the same set of questions?',
+    why:'Sending only changes keeps the email short, but the first draft might never have gone out.',
+    options:['All 25, with changes marked','Only answers added or edited since the last draft','All 25 in the usual order']
+  }
+];
+
 ;
 /* farm-review.js */
 /* Admin answers belong to the signed-in adult on this device, independent
@@ -260465,20 +261697,21 @@ window.FarmReview=(()=>{
       throw Error('Paste a list of questions. Up to 100 fit here in total.');
     const ids=new Set(existing.map(q=>q.id));
     return rows.map((row,i)=>{
-      const {id,area,q,options}=row||{};
+      const {id,area,q,grug,why,options}=row||{};
       if(typeof id!=='string'||!/^[a-z0-9][a-z0-9-]{0,47}$/.test(id)||ids.has(id))
         throw Error('Question '+(i+1)+' needs a new ID. Use lowercase letters, numbers and dashes.');
-      if(!valid(area,40)||!valid(q,180)||!Array.isArray(options)||options.length<2||options.length>5||
+      if(!valid(area,40)||!valid(q,180)||(grug!==undefined&&!valid(grug,180))||
+        (why!==undefined&&!valid(why,180))||!Array.isArray(options)||options.length<2||options.length>5||
         !options.every(o=>valid(o,120))||new Set(options.map(o=>o.trim())).size!==options.length)
         throw Error('Check the area, question and 2 to 5 different choices for question '+(i+1)+'.');
       ids.add(id);
-      return {id,area,q,options};
+      return {id,area,q,grug,why,options};
     });
   }
 
   function open(){
     if(!allowed())return;
-    const owner=FarmFamilyKeys.seat(),key='ancestral.admin-questions.v1.'+owner;
+    const owner=FarmFamilyKeys.seat(),key='ancestral.admin-questions.v2.'+owner;
     const questions=FarmAdminQuestions.slice();
     let raw,data;
     try{
@@ -260487,6 +261720,23 @@ window.FarmReview=(()=>{
       if(data.extra.length)questions.push(...validate(data.extra,questions));
       if(!data.answers||typeof data.answers!=='object')throw Error();
     }catch{return toast('Could not read your Admin answers. Your saved copy is untouched.');}
+
+    // Leave the first round intact on this device. Only answered items appear
+    // in history, and none of them count toward or enter the new email draft.
+    const previous=[];
+    let archiveError=false;
+    try{
+      const old=JSON.parse(localStorage.getItem('ancestral.admin-questions.v1.'+owner));
+      if(old){
+        const rows=FarmAdminPreviousQuestions.slice();
+        if(old.extra?.length)rows.push(...validate(old.extra,rows));
+        for(const row of rows){
+          const a=old.answers[row.id];
+          if(Number.isInteger(a?.choice)&&row.options[a.choice]!==undefined)
+            previous.push({...row,answer:row.options[a.choice],note:a.note});
+        }
+      }
+    }catch{archiveError=true;}
 
     const root=FarmPage.show('Admin','<div id="aq"></div>',[],'admin-questions');
     const box=root.querySelector('#aq'),form=root.closest('form');
@@ -260499,6 +261749,17 @@ window.FarmReview=(()=>{
     email.id='aq-email';email.setAttribute('aria-label','Email my answers');
     const content=node(box,'div','aq-content'),history=[];
     let index=next(-1),view='question',filter='All';
+    const mode=node(box,'label','aq-mode'),toggle=node(mode,'input');
+    toggle.id='aq-grug';toggle.type='checkbox';
+    node(mode,'span','','Grug · Talk simple');
+    const wording=q=>FarmGrug.words(q.grug||q.q,q.q);
+    function reword(){
+      if(!active())return;
+      const title=content.querySelector('#aq-question');
+      if(title)title.textContent=wording(questions[index]);
+      for(const b of content.querySelectorAll('[data-aq-index]'))
+        b.querySelector('.aq-prompt').textContent=wording(questions[b.dataset.aqIndex]);
+    }
 
     function active(){
       if(!box.isConnected||!modal.open)return false;
@@ -260539,10 +261800,12 @@ window.FarmReview=(()=>{
       const subject='Ancestral Admin · '+totals();
       const lines=[subject,'Admin account: '+owner,'First choice predicted correctly on '+hits+' of '+answered.length+' questions.',
         'These are review decisions, including requests to keep things as they are. Notes belong to the person answering.'];
-      questions.forEach(({id,area,q,options},i)=>{
+      questions.forEach(({id,area,q,grug,why,options},i)=>{
         const a=data.answers[id];
         if(!done(questions[i]))return;
-        lines.push('',(i+1)+'. '+area+' ['+id+']',q,'Answer '+(a.choice+1)+': '+options[a.choice],
+        lines.push('',(i+1)+'. '+area+' ['+id+']',a.grug&&grug?grug:q);
+        if(why)lines.push(why);
+        lines.push('Answer '+(a.choice+1)+': '+options[a.choice],
           'Prediction (1): '+options[0]);
         if(a.note?.trim())lines.push('Note: '+a.note.trim());
       });
@@ -260550,11 +261813,12 @@ window.FarmReview=(()=>{
     }
     function page(name){
       view=name;
+      mode.remove();
       content.replaceChildren();
       content.scrollTop=0;
       count.textContent=totals();
       const n=questions.filter(done).length;
-      email.disabled=!n;
+      email.disabled=!n||name==='previous';
       meter.style.width=100*n/questions.length+'%';
     }
     function go(i){
@@ -260580,11 +261844,13 @@ window.FarmReview=(()=>{
       const section=node(content,'div','aq-area');
       node(section,'span','',String(index+1).padStart(2,'0')+' / '+questions.length);
       node(section,'strong','',q.area);
-      node(content,'h2','',q.q).id='aq-question';
+      section.append(mode);
+      node(content,'h2','',wording(q)).id='aq-question';
+      if(q.why)node(content,'div','aq-why',q.why);
       const choices=node(content,'div','aq-choices');
       q.options.forEach((option,i)=>{
         const b=button(choices,'',()=>{
-          data.answers[q.id]={choice:i,note:note.value};
+          data.answers[q.id]={choice:i,note:note.value,grug:toggle.checked};
           if(save())go(next(index));
         });
         b.dataset.aqOption=i;
@@ -260599,7 +261865,7 @@ window.FarmReview=(()=>{
       note.setAttribute('aria-label','Optional note');
       note.value=answer.note||'';
       note.oninput=()=>{
-        data.answers[q.id]={choice:answer.choice,note:note.value};
+        data.answers[q.id]={...answer,note:note.value};
         if(!save())note.value=data.answers[q.id]?.note||'';
       };
       const foot=node(content,'div','aq-row');
@@ -260615,6 +261881,10 @@ window.FarmReview=(()=>{
       const head=node(content,'div','aq-row');
       button(head,'Back',show);
       button(head,'Add questions',add,'aq-dark').id='aq-add';
+      const settings=node(content,'div','aq-row aq-settings');
+      if(previous.length)button(settings,'Past answers ('+previous.length+')',archive).id='aq-past';
+      if(archiveError)node(settings,'span','aq-error','Could not open past answers.');
+      settings.append(mode);
       const tabs=node(content,'div','aq-row aq-tabs');
       for(const label of ['All','Remaining','Answered']){
         button(tabs,label,()=>{filter=label;list();}).setAttribute('aria-pressed',String(filter===label));
@@ -260628,16 +261898,30 @@ window.FarmReview=(()=>{
         node(b,'span','aq-num',i+1);
         const text=node(b,'span','aq-label');
         node(text,'strong','',q.area+(answered?' · Answered':''));
-        node(text,'span','',q.q);
+        node(text,'span','aq-prompt',wording(q));
       });
       if(!rows.childElementCount)node(rows,'div','aq-hint',filter==='Answered'?'No answers yet.':'All caught up.');
+    }
+    function archive(){
+      if(!active())return;
+      page('previous');
+      button(content,'Back',list);
+      node(content,'h2','','Past answers');
+      node(content,'div','aq-hint','These stay on this phone. Your next email includes only the new round.');
+      for(const row of previous){
+        const entry=node(content,'article','aq-past');
+        node(entry,'strong','',row.area);
+        node(entry,'div','',row.q);
+        node(entry,'b','',row.answer);
+        if(row.note)node(entry,'div','aq-hint',row.note);
+      }
     }
     function add(){
       page('add');
       button(content,'Back',list);
       node(content,'h2','','Questions from an agent');
       node(content,'div','aq-hint','Paste a JSON list. Put the best guess first in each set of 2 to 5 choices. New questions stay on this phone.');
-      node(content,'pre','',JSON.stringify([{id:'map-rain',area:'Map',q:'Show rain on the map?',options:['Yes','No']}],null,2));
+      node(content,'pre','',JSON.stringify([{id:'map-rain',area:'Map',q:'Should the map show current rainfall?',grug:'Show rain on the map?',why:'Rain waters your crops.',options:['Yes','No']}],null,2));
       const input=node(content,'textarea');
       input.id='aq-json';input.rows=4;input.maxLength=100000;input.placeholder='Paste questions here';input.spellcheck=false;
       input.setAttribute('aria-label','JSON questions');
@@ -260657,10 +261941,11 @@ window.FarmReview=(()=>{
     }
     FarmNavigation.onBack(()=>{
       if(view==='question')return false;
-      if(view==='add')list();else show();
+      if(view==='add'||view==='previous')list();else show();
       return true;
     },box);
     form.addEventListener('farm-resume',active);
+    FarmGrug.bind(toggle,reword);
     show();
   }
   return {allowed,open};
@@ -263438,6 +264723,23 @@ window.FarmFaces=(()=>{
           };
         }
         if(id==='jason')FarmSunrise.current(profilePage);
+        // Only a roster role or its assigned cast ID can link Faces to a chat.
+        // A matching name or look-alike must never choose the recipient.
+        if(canConnect()&&window.FarmWhat){
+          const role=FarmTogether.members().find(r=>r!==FarmFamilyKeys.seat()&&(r===id||FarmJoin.castId(r)===id));
+          if(role){
+            const chat=document.createElement('button');
+            chat.type='button';chat.textContent='What?';chat.dataset.faceChat=role;
+            chat.setAttribute('aria-label','Chat with '+titleFor(id)+' in What?');
+            chat.onclick=()=>{
+              if(!canConnect()||!FarmTogether.members().includes(role)||
+                 (role!==id&&FarmJoin.castId(role)!==id))return;
+              FarmNavigation.push();
+              FarmWhat.open({role,name:titleFor(id)});
+            };
+            profilePage.querySelector('.faces-banner').after(chat);
+          }
+        }
         if(record)offerEdit(id,record);
         else if(canConnect())read(id,profilePage);
         if(FarmSixChurch.admin()&&ids.includes(id)){
