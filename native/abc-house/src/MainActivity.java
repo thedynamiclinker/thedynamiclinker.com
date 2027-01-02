@@ -6,10 +6,12 @@ import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.OpenableColumns;
 import android.util.Log;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -36,6 +38,8 @@ public final class MainActivity extends Activity {
     private static final String ENTRY = "https://" + HOST + "/abc-house/index.html";
     private static final String UPDATE = "https://" + HOST + "/abc-house/update";
     private static final int PICK = 1;
+    private static final int PICK_VOICES = 2;
+    private static final String JSON = "application/json";
     private WebView game;
     private Narrator narrator;
     private ValueCallback<Uri[]> picker;
@@ -148,31 +152,98 @@ public final class MainActivity extends Activity {
         });
     }
 
-    // Family Fling can use a hand-picked picture or music without library access.
+    // Family Fling media and a single local voice pack use temporary grants.
     private final class MediaPicker extends WebChromeClient {
         @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> result,
                                                     FileChooserParams params) {
+            if (view != game || !ENTRY.equals(view.getUrl()) || isFinishing() || isDestroyed()
+                    || picker != null || params.isCaptureEnabled()) return false;
             String[] types = params.getAcceptTypes();
-            if (!ENTRY.equals(view.getUrl()) || types.length != 1 ||
-                    !("audio/*".equals(types[0]) || "image/*".equals(types[0]))) return false;
-            if (picker != null) picker.onReceiveValue(null);
-            picker = result;
-            try {
-                startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE).setType(types[0])
-                        .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE),
-                        PICK);
-            } catch (ActivityNotFoundException missing) {
-                picker = null;
-                result.onReceiveValue(null);
+            if (types == null || types.length == 0) return false;
+            boolean media = types.length == 1 && ("audio/*".equals(types[0]) || "image/*".equals(types[0]));
+            boolean multiple = params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+            if (params.getMode() != FileChooserParams.MODE_OPEN && !(media && multiple)) return false;
+            if (!media) for (String type : types) {
+                if (!(JSON.equals(type) || ".json".equals(type) || "application/json,.json".equals(type)))
+                    return false;
             }
+            picker = result;
+            if (media) launch(true, types[0], multiple);
+            else view.evaluateJavascript("!!document.querySelector('input[type=file][data-family-pack]')", allowed -> {
+                if (picker != result) return;
+                if (isFinishing() || isDestroyed() || !ENTRY.equals(view.getUrl()) || !"true".equals(allowed)) {
+                    finishPicker(null);
+                    return;
+                }
+                launch(false, JSON, false);
+            });
             return true;
         }
+
+        private void launch(boolean media, String mime, boolean multiple) {
+            try {
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType(mime)
+                        .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple);
+                if (!media) pick.putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivityForResult(pick, media ? PICK : PICK_VOICES);
+            } catch (ActivityNotFoundException | SecurityException missing) {
+                finishPicker(null);
+                Toast.makeText(MainActivity.this, "File picker unavailable.", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private void finishPicker(Uri[] files) {
+        ValueCallback<Uri[]> callback = picker;
+        picker = null;
+        if (callback != null) callback.onReceiveValue(files);
+    }
+
+    private Uri[] voicePack(Intent data) {
+        try {
+            Uri uri = data.getData();
+            ClipData clip = data.getClipData();
+            if (clip != null) {
+                if (clip.getItemCount() != 1) return null;
+                Uri only = clip.getItemAt(0).getUri();
+                if (uri != null && !uri.equals(only)) return null;
+                uri = only;
+            }
+            if (uri == null || !"content".equals(uri.getScheme()) || uri.getAuthority() == null
+                    || checkUriPermission(uri, android.os.Process.myPid(), android.os.Process.myUid(),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION) != PackageManager.PERMISSION_GRANTED
+                    || !JSON.equalsIgnoreCase(getContentResolver().getType(uri))) return null;
+            try (Cursor row = getContentResolver().query(uri, new String[]{OpenableColumns.SIZE}, null, null, null)) {
+                if (row == null || !row.moveToFirst() || row.isNull(0)) return null;
+                long bytes = row.getLong(0);
+                return bytes > 0 && bytes <= 3 * 1024 * 1024 ? new Uri[]{uri} : null;
+            }
+        } catch (RuntimeException unavailable) { return null; }
     }
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
-        if (code != PICK || picker == null) return;
+        if ((code != PICK && code != PICK_VOICES) || picker == null) return;
+        ValueCallback<Uri[]> callback = picker;
+        if (code == PICK_VOICES) {
+            if (result != RESULT_OK || data == null || isFinishing() || isDestroyed() || !ENTRY.equals(game.getUrl())) {
+                finishPicker(null);
+                return;
+            }
+            new Thread(() -> {
+                Uri[] files = voicePack(data);
+                runOnUiThread(() -> {
+                    if (picker != callback) return;
+                    boolean local = !isFinishing() && !isDestroyed() && ENTRY.equals(game.getUrl());
+                    finishPicker(local ? files : null);
+                    if (local && files == null)
+                        Toast.makeText(this, "Choose one local JSON voice pack up to 3 MiB.", Toast.LENGTH_SHORT).show();
+                });
+            }, "abc-voice-pack").start();
+            return;
+        }
         ArrayList<Uri> files = new ArrayList<>();
         if (result == RESULT_OK && data != null) {
             ClipData clip = data.getClipData();
@@ -182,8 +253,7 @@ public final class MainActivity extends Activity {
                 if (uri != null && "content".equals(uri.getScheme())) files.add(uri);
             }
         }
-        picker.onReceiveValue(files.isEmpty() ? null : files.toArray(new Uri[0]));
-        picker = null;
+        finishPicker(files.isEmpty() ? null : files.toArray(new Uri[0]));
     }
 
     private void back() {
@@ -207,7 +277,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (picker != null) picker.onReceiveValue(null);
+        finishPicker(null);
         narrator.close();
         ((ViewGroup)game.getParent()).removeView(game);
         game.destroy();

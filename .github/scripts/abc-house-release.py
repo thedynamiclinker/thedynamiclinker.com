@@ -39,7 +39,8 @@ def payload(path):
               'Duplicate entries or unexpected archive size')
         check({'classes.dex', 'AndroidManifest.xml', 'resources.arsc', 'assets/abc-house/index.html',
                'assets/abc-house/start.js', 'assets/abc-house/catalog.js', ASSETS + 'abc-house.js',
-               ASSETS + 'abc-sudoku.js', ASSETS + 'abc-angry-family.js'} <= names,
+               ASSETS + 'abc-sudoku.js', ASSETS + 'abc-angry-family.js', ASSETS + 'abc-parents.js',
+               ASSETS + 'lutube/parent-voices.js'} <= names,
               'Missing standalone ABC House assets')
         return {name: hashlib.sha256(apk.read(name)).digest() for name in names
                 if not name.startswith('META-INF/')}
@@ -53,7 +54,7 @@ def current():
                                        env=env, timeout=60)
         tree = json.loads(data)
         found = {i['path']: i['sha'] for i in tree['tree'] if i['path'] in INPUTS
-                 or re.fullmatch(r'site/yhwh/ios/ancestral/(?:abc-[^/]+|art/(?:abc|pup)-[^/]+|fonts|avatar[.]js|farm-art[.]js|farm-age[.]js)', i['path'])}
+                 or re.fullmatch(r'site/yhwh/ios/ancestral/(?:abc-[^/]+|art/(?:abc|pup)-[^/]+|fonts|avatar[.]js|farm-art[.]js|farm-age[.]js|lutube/parent-voices[.]js)', i['path'])}
         check(not tree.get('truncated') and found.keys() >= INPUTS, 'Incomplete ABC House source tree')
         return found
     return ids('master') == ids(os.environ['GITHUB_SHA'])

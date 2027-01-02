@@ -32,6 +32,7 @@ jobs:
             /site/yhwh/ios/ancestral/avatar.js
             /site/yhwh/ios/ancestral/farm-art.js
             /site/yhwh/ios/ancestral/farm-age.js
+            /site/yhwh/ios/ancestral/lutube/parent-voices.js
             /site/yhwh/ios/ancestral/coo-release.json
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:

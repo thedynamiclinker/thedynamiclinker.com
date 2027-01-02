@@ -5,7 +5,7 @@ const id=new URL(self.location.href).searchParams.get('set');
 const prefix=bts?'bts-house-offline-':'abc-house-offline-';
 // Change this revision when changing the launcher itself. Each COO asset
 // update already changes the snapshot id independently of the shell.
-const cacheName=prefix+'6-'+id;
+const cacheName=prefix+'7-'+id;
 const shared=['/abc-house/shell.css','/abc-house/catalog.js','/abc-house/start.js'];
 const shell=shared.concat(['','manifest.webmanifest','icon.svg','icon-180.png',
                             'icon-192.png','icon-512.png'].map(file=>home+file));
@@ -16,10 +16,14 @@ async function install(){
     // new abc-* files but omits their fonts from its snapshot hash. Accept
     // only that precise older view. Still cache and verify all four files.
     const legacy={...snapshot.files};
-    delete legacy['fonts/Ancestral-World.woff'];
-    delete legacy['fonts/Ancestral-Proto.woff'];
-    if(await sha(new TextEncoder().encode(JSON.stringify(legacy)))!==id)
-      throw Error('Newer publication in progress');
+    const matches=async()=>await sha(new TextEncoder().encode(JSON.stringify(legacy)))===id;
+    // Before revision 7 the launcher only included ABC files and fonts.
+    delete legacy['lutube/parent-voices.js'];
+    if(!await matches()){
+      delete legacy['fonts/Ancestral-World.woff'];
+      delete legacy['fonts/Ancestral-Proto.woff'];
+      if(!await matches())throw Error('Newer publication in progress');
+    }
   }
   const cache=await caches.open(cacheName);
   const todo=Object.keys(snapshot.files);

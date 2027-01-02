@@ -112,20 +112,36 @@ PY
         }
         capture yard 'Page 2'
         # Resolve the button in screen pixels for this device and tap it.
-        point=$(python3 - "$out/yard.xml" <<'PY'
+        tap_button() {
+            local point x y
+            point=$(python3 - "$out/$1.xml" "$2" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 for node in ET.parse(sys.argv[1]).iter('node'):
-    if 'page 2' in (node.get('text', '') + node.get('content-desc', '')).lower():
+    if node.get('package') != 'org.ld0.abchouse':
+        continue
+    if sys.argv[2].lower() in (node.get('text', '') + node.get('content-desc', '')).lower():
         x, y, right, bottom = map(int, re.findall(r'-?\d+', node.get('bounds')))
         if right > x and bottom > y:
             print((x + right) // 2, (y + bottom) // 2)
             break
 else:
-    raise SystemExit('Missing Page 2 bounds')
+    raise SystemExit('Missing bounds for ' + sys.argv[2])
 PY
-        )
-        read -r x y <<< "$point"
-        adb shell input tap "$x" "$y"
+            )
+            read -r x y <<< "$point"
+            adb shell input tap "$x" "$y"
+        }
+        tap_button yard 'Settings'
+        capture voices 'Import voices'
+        grep -qi 'Experimental Daddy and Mommy voices' "$out/voices.xml"
+        tap_button voices 'Import voices'
+        capture picker 'com\.(google\.)?android\.documentsui'
+        adb shell input keyevent KEYCODE_BACK
+        capture cancelled 'Import voices'
+        tap_button cancelled 'Done'
+        capture returned 'Page 2'
+        echo 'Family voice settings opened the Android file picker and handled cancellation.'
+        tap_button returned 'Page 2'
         capture games 'Sudoku|Family Fling'
         adb shell input keyevent KEYCODE_BACK
         capture landing 'Update ABC House'

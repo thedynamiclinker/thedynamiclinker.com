@@ -36,6 +36,43 @@ with sync_playwright() as pw:
         page.goto(origin + 'abc-house/index.html')
         yard = page.locator('#abc-yard')
         expect(yard).to_be_visible()
+        settings = page.locator('#abc-settings')
+        option = page.locator('#abc-parent-voices')
+        settings.tap()
+        expect(option).to_be_checked()
+        expect(page.get_by_role('button', name='Import voices')).to_be_visible()
+        page.evaluate('''() => { window.spoken = [];
+            window.AncestralNative = {speakQuest: (id, line) => spoken.push([id, line])};
+            const decode = AudioContext.prototype.decodeAudioData, buffers = new WeakMap();
+            const start = AudioBufferSourceNode.prototype.start;
+            AudioContext.prototype.decodeAudioData = async function(bytes, ...args) {
+                const clip = btoa(Array.from(new Uint8Array(bytes), b => String.fromCharCode(b)).join(''));
+                const buffer = await decode.call(this, bytes, ...args);
+                buffers.set(buffer, clip);
+                return buffer;
+            };
+            window.played = new Set();
+            AudioBufferSourceNode.prototype.start = function(...args) {
+                start.apply(this, args);
+                if (buffers.has(this.buffer)) played.add(buffers.get(this.buffer));
+            };
+        }''')
+        for who, name in [('jason', 'Daddy'), ('mei', 'Mommy')]:
+            page.tap(f'[data-voice-person={who}]')
+            page.wait_for_function('([id,line]) => played.has(ABCSounds.parents?.[id][line])',
+                                   arg=[who, name + ' is home.'])
+            assert page.evaluate('id => Object.keys(ABCSounds.parents[id]).length', who) == 25
+        page.tap('[data-voice-person=ramya]')
+        assert page.evaluate('spoken.at(-1)') == ['abcRamya', 'Ramya is home.']
+        option.uncheck()
+        page.tap('[data-voice-person=jason]')
+        assert page.evaluate('spoken.at(-1)') == ['abc', 'Daddy is home.']
+        back()
+        page.reload()
+        settings.tap()
+        expect(option).not_to_be_checked()
+        option.check()
+        page.tap('#abc-settings-done')
         page.tap('#abc-hello')
         page.wait_for_function('!!ABCSounds.everly?.welcome')
         for age in (3, 4):

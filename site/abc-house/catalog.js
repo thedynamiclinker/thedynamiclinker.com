@@ -13,6 +13,7 @@ self.ABCBundle=(()=>{
     'cards','build','cats-engine','cats-art','cats','puppies','play','traditional',
     'alphabet','korean','band','duel','porch','dress','picnic','music','garden','family-art','family','scripts','house'
   ].map(name=>'abc-'+name+'.js')];
+  if(!bts)scripts.unshift('lutube/parent-voices.js');
   const fonts=['Jersey10-Regular.ttf','Nunito-Bold.woff',...[
     'Alphabet','Hebrew','Phoenician','Practice','Traditional','Hangul','World','Proto'
   ].map(n=>'Ancestral-'+n+'.woff')].map(file=>'fonts/'+file);
@@ -51,6 +52,7 @@ self.ABCBundle=(()=>{
     const writing=['abc-scripts.css','abc-scripts.js','fonts/Ancestral-World.woff','fonts/Ancestral-Proto.woff'];
     const hasWriting=writing.some(path=>files[path]);
     for(const path of [...styles,...scripts,...fonts,...voices,...artwork]){
+      if(path==='lutube/parent-voices.js'&&!files[path])continue;
       if(!hasConcert&&concert.includes(path))continue;
       if(!hasWriting&&writing.includes(path))continue;
       if(!files[path]&&(hasFamily||!family.test(path)))throw Error('Missing '+path);

@@ -34,7 +34,7 @@ const catalog = {
     'abc-matter.js', 'abc-angry-engine.js', 'abc-angry.js', 'abc-angry-family.js'])],
 };
 for (const name of [...catalog.styles, ...catalog.scripts, 'art/abc-sudoku.webp',
-  'abc-listen-en.js', 'abc-listen-zh.js', 'abc-pig-3.js', 'abc-pig-4.js']) {
+  'abc-listen-en.js', 'abc-listen-zh.js', 'abc-pig-3.js', 'abc-pig-4.js', 'abc-parents.js']) {
   if (!files[name]) throw Error('Incomplete ABC House release: ' + name);
 }
 

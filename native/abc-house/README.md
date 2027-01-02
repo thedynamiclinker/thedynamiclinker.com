@@ -11,6 +11,16 @@ The app requests no Android permissions. Recorded prompts are bundled,
 and other clues use installed Android voices. Play side by side on one
 tablet or use Ancestral for invitations to other devices.
 
+## Family voices
+
+Tap the gear in the yard. **Experimental Daddy and Mommy voices** starts on.
+Tap **Daddy**, **Mommy** or **Ramya** to preview the voices. Daddy and Mommy
+have 25 built-in prompts each. Ramya has her own device voice profile.
+Optionally choose **Import voices** to override the built-in clips with
+Family-Voices.json from this device. Turn the switch off to restore
+the original narrator. **Remove voices** clears the local copy. The pack
+stays separate from drawings, tickets and game saves.
+
 ## Update ABC House
 
 Press Back from the yard and choose **Update ABC House** below Resume.
