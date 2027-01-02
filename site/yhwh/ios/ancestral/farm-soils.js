@@ -25,7 +25,8 @@ window.FarmSoils=(()=>{
   zone('hyderabad','Red plateau soil',0,'millet pepper rice','pea cabbage');
   zone('saltlake','Dry basin',-1,'millet sunflower wheat','rice cucumber',true);
   const indoor={soil:'Potting soil',fertility:0,favorites:[],slow:[],dry:true};
-  const pots={rabbit:[[21,110],[21,187]],parents:[[231,106],[325,297]],
+  // Relocated pots keep their original plot coordinates as save keys.
+  const pots={rabbit:[[18,49,21,110],[104,101,21,187]],parents:[[231,106],[325,297]],
     'beijing-home':[[225,80]],'hyderabad-home':[[225,80]],'fujian-home':[[248,200]],'carlsbad-home':[[248,91]]};
   for(const id of ['newyork','losangeles','seattle','waterloo'])pots[id+'-home']=[[202,82]];
   for(const id of ['pasadena','rockyriver','saltlake','woodstock'])pots[id+'-home']=[[289,130]];

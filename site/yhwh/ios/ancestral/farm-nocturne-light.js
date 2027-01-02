@@ -272,7 +272,7 @@ window.FarmNocturneLight=H=>{
     });
   }
   const spots={
-    hall:[181,109,183,129,'on the runner in the hall'],
+    hall:[181,178,183,198,'on the runner in the hall'],
     bedroom:[262,120,265,111,'on the bedroom rug']
   };
   function setFilm(film,where){
@@ -319,7 +319,7 @@ window.FarmNocturneLight=H=>{
     const [x,y]=slot,idx=Math.floor(n/19)%6,k=film.strip[idx],role=film.parts[k];
     const near=player&&Math.hypot(player.x-x,player.y-y)<22;
     const {r,f,line}=a,c=A.tone(role),where=film.where;
-    const u=where==='hall'?188:292,v=where==='hall'?74:109;
+    const u=where==='hall'?184:292,v=where==='hall'?142:109;
     f([[x-9,y+4],[u-16,v-8],[u+12,v-9],[x+8,y+5]],c+(t.late||t.bedtime?'56':'30'));
     A.bloom(a,u,v,6,c);
     toy(a,k,role,u,v,n,1,sequence(k,role)[Math.floor(n/5)%3]??1);

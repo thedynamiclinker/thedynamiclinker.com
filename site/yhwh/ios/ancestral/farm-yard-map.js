@@ -103,9 +103,9 @@ window.FarmYardMap=(()=>{
       addBlock('tool-bin',bx-10,by-9,20,9).yardId=bin.id;
       fixed.push(bin);
     }
-    function square(x,y,kind){
+    function square(x,y,kind,plotX=x,plotY=y){
       const raised=kind==='raised',pot=kind==='pot';
-      const id='plot:'+place+':'+x+':'+y;
+      const id='plot:'+place+':'+plotX+':'+plotY;
       const t={kind:'yard',id,x,y,soilY:raised?52:pot?y-4:y-1,resource:'soil',label:'Garden soil',
         turf:kind==='turf',pot,hitbox:{x:x-9,y:raised?35:y-16,w:19,h:raised?24:17}};
       if(raised||pot)fixed.push(t);else earth.push(t);
@@ -115,7 +115,7 @@ window.FarmYardMap=(()=>{
       fixed.push({kind:'yard',id:'barrel',x:557,y:48,resource:'well',label:'Rain barrel',
         hitbox:{x:550,y:28,w:16,h:20}});
     }
-    for(const [x,y] of pots)square(x,y,'pot');
+    for(const [x,y,plotX,plotY] of pots)square(x,y,'pot',plotX,plotY);
     if(place==='outside')for(const [x,y] of tallGrass)if(cleared(x,y))square(x,y,'turf');
     const saved=FarmLife.get('yard',{}).plots;
     for(const [left,top,cols,rows] of lawns[place]||[])

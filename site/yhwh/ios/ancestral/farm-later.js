@@ -17,10 +17,10 @@ window.FarmLater=(()=>{
   const stamps=['Note','Book','Square','Cat'];
   const chapter=['The other voice','The last word','Things that go around','Half a song','Four lights'];
   const footprints=[
-    [55,66,'Kitchen · by the kettle'],
+    [42,141,'Kitchen · by the kettle'],
     [343,71,'Bedroom · on the right nightstand'],
     [265,272,'Library · the left edge of the shelves'],
-    [163,175,'In the hall · beside the telephone'],
+    [270,179,'In the hall · beside the telephone'],
     [156,295,'Front hall · the yellow light']
   ];
   const here=()=>ages.indexOf(age());
@@ -67,7 +67,7 @@ window.FarmLater=(()=>{
     if(family()&&area==='town'&&age()===28)sprites.push({y:145,draw:()=>art.sign(p,Math.floor(clock*6),309,144)});
     if(family()&&['rabbit','upstairs'].includes(area)){
       const letters=get('letters',[]);
-      if(letters.length)for(const [loc,x,y] of area==='rabbit'?[['book',294,251],['fridge',25,54]]:[['shelf',114,58],['car',784,91]]){
+      if(letters.length)for(const [loc,x,y] of area==='rabbit'?[['book',294,251],['fridge',106,174]]:[['shelf',114,190],['car',784,91]]){
         const seal=folds().find(q=>!q.opened&&letters[q.index-1]?.location===loc&&letters[q.index-1].to<=age());
         if(seal)sprites.push({y,draw:()=>art.mailSlot(p,Math.floor(clock*7),x,y,seal.stamp)});
       }

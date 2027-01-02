@@ -148,10 +148,10 @@ window.FarmHours=(()=>{
   function decorate(p,clock){
     if(!FarmLife.household||!s().started)return;
     const {rect:r}=p;
-    r(63,87,11,6,'#572237');r(64,87,9,5,'#bf3e43');r(63,86,11,2,'#fec377');
-    if(mine('ramya').day)r(66,83,4,4,'#ffedb1');
-    if(mine('mei').day){r(70,82,3,5,'#295963');r(71,82,1,6,'#9ac9b1');}
-    if(Math.floor(clock)%6===0)r(64,85,2,2,'#fff9bc');
+    r(55,132,11,6,'#572237');r(56,132,9,5,'#bf3e43');r(55,131,11,2,'#fec377');
+    if(mine('ramya').day)r(58,128,4,4,'#ffedb1');
+    if(mine('mei').day){r(62,127,3,5,'#295963');r(63,127,1,6,'#9ac9b1');}
+    if(Math.floor(clock)%6===0)r(56,130,2,2,'#fff9bc');
   }
 
 

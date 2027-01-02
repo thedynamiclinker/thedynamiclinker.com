@@ -460,9 +460,9 @@ window.FarmDawnFamily=H=>{
   function decorate(p,t,clock){
     if(!lit('comma'))return;
     const {rect:r,ellipse:e}=p;
-    const z=H.still()?0:clock,x=76+A.wave(z*1.8),y=24-Math.max(0,A.wave(z*3.2,2));
-    if(q().mark)glyph(r,e,65,16,1,q().mark);
-    e(x,28,6,1,'#4e365755');r(x-2,y+1,1,4,ink);r(x+2,y+1,1,4,ink);
+    const z=H.still()?0:clock,x=21+A.wave(z*1.8),y=141-Math.max(0,A.wave(z*3.2,2));
+    if(q().mark)glyph(r,e,12,134,1,q().mark);
+    e(x,145,6,1,'#4e365755');r(x-2,y+1,1,4,ink);r(x+2,y+1,1,4,ink);
     r(x-8,y+1,7,2,crimson);r(x-7,y+2,1,1,white);
     e(x,y,5,3,red);e(x-1,y,3,2,crimson);e(x+3,y-3,3,3,red);
     r(x+2,y-7,2,3,red);r(x+4,y-4,1,1,ink);r(x+6,y-3,2,1,gold);
@@ -471,8 +471,8 @@ window.FarmDawnFamily=H=>{
     }
   }
   function touch(point){
-    if(lit('comma')&&Math.abs(point.x-74)<12&&Math.abs(point.y-21)<10){
-      return {kind:'look',id:'dawn-sill',x:77,y:114,label:'A red bird at the window'};
+    if(lit('comma')&&Math.abs(point.x-19)<12&&Math.abs(point.y-138)<10){
+      return {kind:'look',id:'dawn-sill',x:42,y:143,label:'A red bird at the window'};
     }
   }
   let seenWake='',checkAfter=0,prevClock=0;

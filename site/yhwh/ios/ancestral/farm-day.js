@@ -261,7 +261,7 @@ window.FarmDay=(()=>{
       'On the timetable someone has added a stop in green paint. Station Row.'],[
       ['Ride over to Station Row','row-square','row'],['Look at the timetable','station-row','people'],
       ['Find the Green Line','green-line','green'],['Wait for the night bus','last-bus','ride'],['Done',closeModal,'done']]);
-    if(t.id==='master-tv')return window.FarmOutings?.tv();
+    if(t.id==='master-tv'||t.id==='living-tv')return window.FarmOutings?.tv(t.label);
     if(t.id==='cartoons'&&time().cartoons)return showText('Cartoons',window.FarmOutings?.kidsTitle(time())||t.text);
     if(t.id!==clue()?.id){
       if(t.id==='bridge'&&!clue())return showText('A little voyage','The rabbit floats under the bridge. For a moment, one ear sticks out on each side.');
@@ -554,14 +554,14 @@ window.FarmDay=(()=>{
           nearby.push(group(title,parts));
         };
         if(data.area==='rabbit'){
-          section('Kitchen and dining',/Kitchen|Dining/);
           section('Library and playroom',/Library|Playroom/);
+          section('Kitchen and dining',/Kitchen|Dining/);
           section('Bedroom and bath',/Master|Toilet|closet/);
-          section('By the front door',/.*/);
+          section('Living room and hall',/.*/);
         }else if(data.area==='upstairs'){
           section('Luna’s room and bathroom',/Luna|Mermaid/);
-          section('Other bedrooms',/Guest|Princess|suite/);
-          section('Office and playroom',/.*/);
+          section('Other bedrooms',/Guest|Princess|suite/i);
+          section('Office and theater',/.*/);
         }else section('By room',/.*/);
       }else nearby.push(
         group('Take a seat',by(['work','bed','swing','meal'])),

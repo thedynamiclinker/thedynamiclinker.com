@@ -430,17 +430,17 @@ window.FarmSupper=(()=>{
     if(!allowed())return;
     const data=s();
     if(data.hatch){
-      p.rect(44,97,9,6,'#532338');p.rect(45,98,7,4,'#ffde84');
-      p.rect(48,98,1,4,'#a2423e');
-      if(Math.floor(clock)%4===0)p.rect(47,96,2,2,'#fffde3');
+      p.rect(60,170,9,6,'#532338');p.rect(61,171,7,4,'#ffde84');
+      p.rect(64,171,1,4,'#a2423e');
+      if(Math.floor(clock)%4===0)p.rect(63,169,2,2,'#fffde3');
     }
     if(newer())return;
     if(data.pack){
-      p.rect(15,29,13,7,'#2a5870');p.rect(16,29,11,5,'#ffeeac');
-      p.rect(18,31,7,1,'#a2423e');p.rect(18,33,4,1,'#a2423e');
+      p.rect(97,151,13,7,'#2a5870');p.rect(98,151,11,5,'#ffeeac');
+      p.rect(100,153,7,1,'#a2423e');p.rect(100,155,4,1,'#a2423e');
     }
     if(t.breakfast||!data.now?.plate)return;
-    for(const x of [53,89])for(const y of [159,168]){
+    for(const x of [33,69])for(const y of [62,71]){
       p.ellipse(x,y-1,4,2,'#c7443b');p.rect(x-2,y-2,3,1,'#efb857');
       p.rect(x+1,y-3,2,1,'#99c86e');
       p.rect(x+Math.round(Math.sin(clock*2)),y-5-Math.floor((clock*4+x)%3),1,2,'#ffffdc98');

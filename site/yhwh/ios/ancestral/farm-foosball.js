@@ -9,13 +9,19 @@ window.FarmFoosball=(()=>{
     rabbit:{x:227,y:288,name:'Yayayay House'}
   };
   // The same anchor drives the art, solid footprint, tap and multiplayer arrival.
-  function install(place,{d,r,e,line,box},targets,blocks){
+  function install(place,{d,r,e,line,box,sign},targets,blocks){
     const {x,y}=tables[place];
-    targets.push({kind:'look',id:'foosball',label:'Play foosball',x,y,hitbox:{x:x-25,y:y-54,w:47,h:48}});
+    const home=place==='rabbit',top=home?70:54;
+    targets.push({kind:'look',id:'foosball',label:'Play foosball',x,y,hitbox:{x:x-25,y:y-top,w:47,h:top-6}});
     blocks.push({key:'foosball',x:x-21,y:y-43,w:40,h:34});
     const ink='#26354a',ice='#a1e6db',wood='#aa5938',honey='#e49b52',sun='#ffd372',
       red='#ca3346',ivory='#fff5e3',shadow='#37273c47';
     d.save();d.translate(x-36,y-220);
+    if(home){
+      sign(35,150,'FOOSBALL','#184f49');
+      for(let i=0;i<4;i++)r(32+i,163+i,7-2*i,1,ink);
+      r(34,163,3,1,sun);
+    }
     e(35,208,23,6,shadow);
     for(const x of [18,43]){
       line(x,191,x-3,210,ink,4);line(x+4,190,x+8,211,ink,4);

@@ -67,8 +67,8 @@ window.FarmMaterials=(()=>{
     current.all.set(id,t);
     return !t.gone;
   }
-  function stamp(name,x,y,image){
-    return !current||!shapes[name]||prop(name,x,y,{w:image.width,h:image.height-2});
+  function stamp(name,x,y,image,key){
+    return !current||!shapes[name]||prop(name,x,y,{w:image.width,h:image.height-2,key});
   }
   function region(place){
     const all=new Map(),active={axe:[],pick:[]};

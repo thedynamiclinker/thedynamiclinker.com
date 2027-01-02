@@ -4,8 +4,8 @@
 window.FarmHearth=(()=>{
   const {get,set,event,today,scene,show,say,text,fine,open,turn,canvas,animate,group}=FarmPage;
   const sites={
-    kettle:[98,66],sink:[63,69],fridge:[25,66],table:[48,135],other:[82,135],
-    library:[312,276],chair:[340,285],couch:[273,314],paper:[252,283],
+    kettle:[86,141],sink:[42,143],fridge:[105,189],table:[30,108],other:[68,108],
+    library:[312,276],chair:[340,285],couch:[161,85],paper:[252,283],
     blocks:[55,256],train:[83,253],rug:[104,270],door:[177,278],clock:[184,162],window:[239,99],basket:[230,188],
     lamp:[237,80],blanket:[292,111],books:[284,273]
   };
@@ -258,7 +258,7 @@ window.FarmHearth=(()=>{
     const meeting=company(t,phase),left=key===meeting?.[0],pair=!!meeting&&(left||meeting[1]===key);
     if(pair){
       const child=meeting[1]==='luna';
-      const [x,y]=child?[78,266]:index(t)%2?[263,316]:[51,134];
+      const [x,y]=child?[78,266]:index(t)%2?[154,89]:[35,108];
       return {site:child?'rug':'couch',x:x+(left?0:20),y,prop,title,line,label,action,pair,other:meeting[left?1:0],left};
     }
     return {site:station,x:sites[station][0],y:sites[station][1],prop,title,line,label,action,pair:false};
@@ -653,9 +653,9 @@ window.FarmHearth=(()=>{
     laundry:['the clean sheet','laundry','#fff4dd'],tea:['the cold tea','tea','#b46539']
   };
   const shelves={
-    'the library chair':[351,292,327,302],'the kitchen counter':[57,93,51,117],'the front mat':[178,264,166,264],
-    'the basket':[25,298,45,298],'the sofa':[284,299,281,319],'the nightstand':[343,59,343,81],
-    'the dining table':[74,169,72,144],'the pile by the steps':[252,193,264,189],
+    'the library chair':[351,292,327,302],'the kitchen counter':[57,165,64,191],'the front mat':[178,264,166,264],
+    'the basket':[25,298,45,298],'the sofa':[150,62,161,85],'the nightstand':[343,59,343,81],
+    'the dining table':[45,73,51,106],'the pile by the steps':[252,193,264,189],
     'the rug in the library':[268,280,274,273]
   };
   const rug='the rug in the library',materials=['parcel','quilt','laundry'];
@@ -739,7 +739,7 @@ window.FarmHearth=(()=>{
     const {rect:r,ellipse:e}=p;
     FarmYears.decorate(p,zone);
     if(zone==='upstairs'){
-      if(t.bedtime&&Math.floor(clock/9)%4===1)r(96,97,2,2,'#fffaa9');
+      if(t.bedtime&&Math.floor(clock/9)%4===1)r(96,229,2,2,'#fffaa9');
       return;
     }
     if(zone!=='rabbit')return;
@@ -768,8 +768,8 @@ window.FarmHearth=(()=>{
     }
     if(ready)FarmHabits.smallFort(p,clock);
     if(get('pumpkin'))FarmHabits.smallLantern(p,clock,t.night);
-    if(get('wrap',false))for(let i=0;i<9;i++)r(95+i,163,1,10,i%2?'#ec7679':'#84b3dc');
-    if(get('art')){r(17,36,10,12,'#fff7df');r(21,35,3,3,'#db5e5d');FarmLulu.tiny(r,18,39);}
+    if(get('wrap',false))for(let i=0;i<9;i++)r(75+i,66,1,10,i%2?'#ec7679':'#84b3dc');
+    if(get('art')){r(99,158,10,12,'#fff7df');r(103,157,3,3,'#db5e5d');FarmLulu.tiny(r,100,161);}
     if(t.minutes>=480&&t.minutes<1215&&get('deliveryDay')!==today(t)){
       r(201,304,18,13,'#844432');r(202,305,16,10,'#dda869');r(208,305,4,10,'#f7e39b');
       if(Math.floor(clock*2)%3===0){r(208,294,3,6,'#ffe485');r(208,301,3,1,'#fffdd0');}
@@ -855,8 +855,8 @@ window.FarmHearth=(()=>{
         group('In the kitchen',['the kitchen counter','the dining table'].map(spot)),
         group('By the steps',['the front mat','the pile by the steps','the basket'].map(spot))
       ]),
-      group('Library and bedroom',[
-        group('In the library',['the library chair','the sofa',rug].map(spot)),
+      group('Living room, library and bedroom',[
+        spot('the sofa'),group('In the library',['the library chair',rug].map(spot)),
         spot('the nightstand'),group('Hiding places',hidden.map(spot))
       ]),
       group('What’s everyone doing?',[

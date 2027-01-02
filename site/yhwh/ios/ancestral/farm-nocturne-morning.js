@@ -4,8 +4,8 @@
 window.FarmNocturneMorning=(()=>{
   const settings={
     frame:[264,21,239,99,23,22,'window','on the left of the bedroom picture',['Run it back','Hold it','Let it go']],
-    glass:[122,16,112,68,19,23,'kettle','above the kettle',['Blue','Gold','Pink']],
-    scale:[121,140,120,147,23,22,'table','beside the dining table',['Left pan','Handle','Right pan']],
+    glass:[84,119,86,141,19,23,'kettle','above the kettle',['Blue','Gold','Pink']],
+    scale:[104,61,101,72,23,22,'table','beside the dining table',['Left pan','Handle','Right pan']],
     patch:[114,282,104,270,27,24,'rug','on the playroom rug',['Knee','Pumpkin','Floor']],
     road:[182,216,182,235,35,21,'clock','in the middle of the hall',['Left turn','Brake','Right turn']],
     breath:[326,24,293,109,25,25,'blanket','on the right of the bedroom picture',['Blow','Wait','Breathe in']]

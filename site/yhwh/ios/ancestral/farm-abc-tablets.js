@@ -6,7 +6,7 @@ window.FarmABCTablets=(()=>{
   const homes={
     school:[['class',172,110]],
     rabbit:[['rug',117,248]],
-    upstairs:[['bedroom',115,138,0],['cinema',830,101]],
+    upstairs:[['bedroom',115,270,0],['cinema',830,101]],
     yard:[['picnic',207,236,0]],
     parents:[['sofa',507,79,9]],
     'parents-loft':[['tent',121,105]],

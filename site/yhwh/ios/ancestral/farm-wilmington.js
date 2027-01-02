@@ -8,7 +8,7 @@ window.FarmWilmington=(()=>{
     if(a.id==='parents-yard')return FarmWilmingtonExterior(a);
     const {id,time,w,h,canvas,r,e,f,ink,wood,cedar,honey,gold,linen,shade,blue,aqua,mint,rose,teal,violet,
       block,front,area,look,frame,beam,wall,threshold,tile,windowAt,picture,rug,planter,prop,motion,
-      box,noise,targets,portal,mats,stairs,exit,phone,books,counter,steam,kitchen,dining,couch,paper,
+      box,noise,targets,portal,mats,stairs,exit,phone,books,counter,steam,dining,couch,paper,
       lamp,bed,spot,tv,bathroom,fishTank,christmasTree}=a;
     const {sign,text,line}=FarmPlacesArt.kit(canvas);
     const baltic='#1a365f',ice='#a2d3da',red='#99373b';

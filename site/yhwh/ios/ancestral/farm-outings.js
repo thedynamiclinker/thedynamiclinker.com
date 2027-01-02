@@ -134,7 +134,7 @@ window.FarmOutings=(()=>{
     if(after.lightsOut&&adultChannel===null)adultChannel=adultShow(before||after).channel;
     if((!before?.sleep&&after.sleep)||(!before?.lightsOut&&after.lightsOut))tvOff();
   }
-  function tv(){
+  function tv(title='Bedroom TV'){
     if(window.FarmHearth?.remote())return;
     const t=FarmGame.inspect().time,current=adultShow(t);
     const on=current.on??(t.bedtime&&!t.sleep&&!t.breakfast&&!t.lightsOut);
@@ -142,7 +142,7 @@ window.FarmOutings=(()=>{
       const playing=on&&i===current.channel;
       return '<button type="button" class="btn '+(playing?'green':'')+'" aria-pressed="'+playing+'" data-channel="'+i+'"><canvas aria-hidden="true" class="farm-tv-thumb" width="40" height="22"></canvas><span>'+esc(name)+(title===name?'':'<small>'+esc(title)+'</small>')+'</span></button>';
     }).join('')+'<button type="button" class="btn" id="farm-tv-off">Turn TV off</button></div>';
-    showModal('Bedroom TV','farm-tv',html,closeModal);
+    showModal(title,'farm-tv',html,closeModal);
     const previews=[];
     for(const b of modal.querySelectorAll('[data-channel]')){
       const channel=Number(b.dataset.channel);

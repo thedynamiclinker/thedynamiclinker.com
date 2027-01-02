@@ -17,10 +17,10 @@ window.FarmEscondido=(()=>{
   const companions=['Blue teapot','Folded page','Teddy','Yellow cushion'];
   const places=[[133,169],[62,321],[653,121],[291,401]];
   const labelsHome=[
-    ['rabbit',111,171,'By the kitchen table'],
+    ['rabbit',93,85,'By the dining table'],
     ['rabbit',355,269,'At the end of the library shelves'],
-    ['upstairs',134,121,'Upstairs · by the toy basket'],
-    ['rabbit',319,314,'At the end of the couch']
+    ['upstairs',130,239,'Upstairs · by the toy basket'],
+    ['rabbit',185,74,'At the end of the couch']
   ];
   const corners=[
     [[0,0],[3,0],[3,2],[0,2],[1,1]],

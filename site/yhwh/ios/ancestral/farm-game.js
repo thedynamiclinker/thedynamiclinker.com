@@ -939,13 +939,13 @@ window.FarmGame=(()=>{
       }
       const [mother,child]=FarmTowns.sitters(time);
       const feed=time.minutes<600||time.minutes>=1035;
-      position(mother,'',{x:86,y:98,path:feed?[{x:86,y:98},{x:51,y:106},{x:38,y:93}]:[{x:86,y:98},{x:198,y:167}]});
+      position(mother,'',{x:87,y:144,path:feed?[{x:87,y:144},{x:88,y:189},{x:64,y:190}]:[{x:87,y:144},{x:174,y:154}]});
       position(child,'',{x:63,y:258,path:[{x:63,y:258},{x:110,y:256},{x:87,y:286}]});
     }
     if(FarmYears.future()&&area==='rabbit'){
       for(const k of ['jason','mei','ramya']){
         const guest=roles[k]||(FarmDay.role(model.profile)===k?model.profile:null);
-        if(guest)position(guest,k,{...({jason:{x:312,y:277},mei:{x:78,y:135},ramya:{x:249,y:284}}[k]),fixed:true});
+        if(guest)position(guest,k,{...({jason:{x:312,y:277},mei:{x:68,y:108},ramya:{x:249,y:284}}[k]),fixed:true});
       }
     }
     if(area==='panera'&&roles.luna&&FarmDay.location('luna','rabbit',time)==='panera'){
@@ -2236,8 +2236,11 @@ window.FarmGame=(()=>{
       camera.x=width>=map.w?(map.w-width)/2:clamp(detailFocus?.x??player.x-width*.5,0,map.w-width);
       // In short landscape view the shoulder buttons cover both verges.
       // Keep the player and the east/west road signs above the controls.
-      const anchor=height*.56-(area==='crossroads'?toolInset*.5:0);
-      camera.y=height>=map.h?(map.h-height)/2:clamp(detailFocus?.y??player.y-anchor,0,map.h-height);
+      // At home, reserve the belt's full height even when the floor fits
+      // the canvas. Otherwise the front rooms and landing sit under tools.
+      const usable=area==='rabbit'||area==='upstairs'?height-toolInset:height;
+      const anchor=usable*.56-(area==='crossroads'?toolInset*.5:0);
+      camera.y=usable>=map.h?(map.h-usable)/2:clamp(detailFocus?.y??player.y-anchor,0,map.h-usable);
     }else if(scene==='outside'){
       const left=bounds.x-30,right=bounds.x+bounds.w+31;
       camera.x=width>=right-left?(left+right-width)/2:clamp(player.x-width*.50,left,right-width);

@@ -263,7 +263,7 @@ window.FarmChildWorld=(()=>{
       notice:'The floor has four dents. The fourth is very faint. A thin book has disappeared.',
       ask:'How did the chair stop wobbling?',options:['It got tired','Look under the short leg'],right:1,
       reply:'A paperback has been serving a two-week sentence under the chair. We trade it for a coaster.',verdict:'The chair is ordered to sit down.'},
-    solomon:{call:'I saw a tail!',subject:'Solomon',scene:'rabbit',spot:[265,309],trail:'Orange fur in a path from the toy basket to the purple sofa.',
+    solomon:{call:'I saw a tail!',subject:'Solomon',scene:'rabbit',spot:[161,85],trail:'Orange fur in a path from the toy basket to the living room sofa.',
       notice:'The cushion has a warm, perfectly circular dent in it. A tail waves from an empty box.',
       ask:'What can we offer the suspect?',options:['An even smaller box','The expensive cat bed'],right:0,
       reply:'He gets in immediately. His tail refuses to come quietly.',verdict:'Solomon detained in a box of his own choosing.'},

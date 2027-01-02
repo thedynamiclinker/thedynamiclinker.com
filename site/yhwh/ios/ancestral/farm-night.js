@@ -280,8 +280,9 @@ window.FarmNight=(()=>{
       }
       if(lastKey!==t.key){
         upstairs=FarmHouses.make(room,t);lastKey=t.key;
-        // Frame the whole tent, including the lights above Luna's pillow.
-        if(loft)d.setTransform(1,0,0,1,52-upstairs.spots.luna.x,84-upstairs.spots.luna.y);
+        // Anchor the camera to the bed, even when the room moves.
+        const bed=upstairs.spots.luna;
+        d.setTransform(1,0,0,1,(loft?52:61)-bed.x,(loft?84:66)-bed.y);
       }
       const location=luna?FarmDay.location('luna',loft?'parents':'rabbit',t):null;
       const here=location===room&&(loft||!t.cartoons),asleep=here&&FarmDay.inBed('luna',location,t);
@@ -307,7 +308,8 @@ window.FarmNight=(()=>{
           if(!alert||!asleep||index!==5)renderLuna(d,brush,luna,pose,asleep&&!alert,tick);
           if(alert){
             d.save();
-            if(loft)d.translate(spot.x-61,spot.y-66);
+            const bed=upstairs.spots.luna;
+            d.translate(bed.x-61,bed.y-66);
             stir(brush,index,phase-9,asleep);
             d.restore();
           }

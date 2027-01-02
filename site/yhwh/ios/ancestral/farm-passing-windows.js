@@ -42,12 +42,12 @@
     p.rect(x,y+h-1,w,1,'#36102b45');
   }
   room('rabbit',[
-    ['kitchen',86,91,'steam',q=>q.climate.morning?'mug':'kettle','The kettle lifts its lid.','A little steam gets out.',null,C.teal,109],
-    ['fridge',26,25,'turn',q=>q.lived.bird?'feather':'photo','A photograph curls at the edge.','Another one underneath.','drawing'],
-    ['table',87,155,'turn',q=>q.lived.supper?'china':q.climate.morning?'toast':'spoon','One extra place at the table.','The spoon is still warm.','plate'],
-    ['phone',147,164,'chime',q=>q.lived.receiver?'bell':'note','A sound beside the receiver.','A much smaller echo.','note',C.gold],
+    ['kitchen',65,137,'steam',q=>q.climate.morning?'mug':'kettle','The kettle lifts its lid.','A little steam gets out.',null,C.teal,178],
+    ['fridge',106,150,'turn',q=>q.lived.bird?'feather':'photo','A photograph curls at the edge.','Another one underneath.','drawing'],
+    ['table',67,58,'turn',q=>q.lived.supper?'china':q.climate.morning?'toast':'spoon','One extra place at the table.','The spoon is still warm.','plate'],
+    ['phone',260,157,'chime',q=>q.lived.receiver?'bell':'note','A sound beside the receiver.','A much smaller echo.','note',C.gold],
     ['library',317,221,'page',q=>older(q,'book','notebook','pages','envelope'),'An old bookmark slips out.','It’s a ticket, folded twice.','ticket',null,260],
-    ['couch',300,291,'lean',q=>q.lived.loom?'wrap':'cushion','A warm patch on the big cushion.','Somebody got up a moment ago.',null,C.berry],
+    ['couch',168,54,'lean',q=>q.lived.loom?'wrap':'cushion','A warm patch on the big cushion.','Somebody got up a moment ago.',null,C.berry],
     ['stairs',283,170,'glide',q=>q.lived.rail?'train':older(q,'truck','wheel','pencil','ticket'),'A little sound on the stairs.','The last step is slightly higher.',null,C.red,205],
     ['toothbrushes',411,41,'ring','glass','Light in a glass by the sink.','It follows you to the door.'],
     ['ducks',486,55,'water','duck','One duck faces the wrong way.','A second duck follows.','duck'],
@@ -56,18 +56,18 @@
     ['lab',30,246,'grow',q=>older(q,'block','wheel','paper','book'),'The first shape of an idea.','Just a little taller today.','star'],
     ['doorbell',210,303,'chime','bell','A bell against the wood.','One small ring after the big one.'],
     ['papers',242,292,'page','newspaper','The paper opens by itself.','The same corner as yesterday.','clip'],
-    ['yard',168,31,'nest',q=>q.lived.dawn?'sparrow':'leaf','A visitor at the garden door.','Something small taps the glass.']
+    ['yard',83,31,'nest',q=>q.lived.dawn?'sparrow':'leaf','A visitor at the garden door.','Something small taps the glass.']
   ],(f,q,n,hot,still)=>{
     const p=f.p,r=p.rect,w=q.climate;
-    if(onCamera(80,64,f,86)){
-      sill(p,68,27,q,n);
+    if(onCamera(70,153,f,86)){
+      sill(p,19,145,q,n);
       // A scrap of a wrapping trial becomes a cloth by the stove.
-      if(q.lived.loom)runner(p,41,36,12,14,C.teal,'#9adbc980');
-      if(q.lived.supper){r(106,44,11,1,C.sky);r(108,46,7,1,C.blue);}
+      if(q.lived.loom)runner(p,13,158,12,14,C.teal,'#9adbc980');
+      if(q.lived.supper){r(59,171,11,1,C.sky);r(61,173,7,1,C.blue);}
       if(w.morning||w.lunch){
-        r(91,91,3,1,C.oat);r(88,93,2,1,C.wood);r(95,94,2,1,C.sand);
+        r(68,161,3,1,C.oat);r(65,163,2,1,C.wood);r(72,164,2,1,C.sand);
       }
-      ribbon(p,137,11,n,q.age,q);
+      ribbon(p,129,191,n,q.age,q);
     }
     if(onCamera(284,210,f,88)){
       // Changing ornaments at the edge of the landing.
@@ -99,10 +99,10 @@
     }
   });
   room('upstairs',[
-    ['toy',93,97,'chime',q=>q.lived.receiver?'bell':older(q,'block','wheel','ticket','bookmark'),'A click from the toy box.','Then a second one.','note',C.rose],
-    ['capsule',126,63,'fold',q=>older(q,'paper','notebook','envelope','ticket'),'A crease in the corner.','The fold remembers your hand.','fold'],
-    ['bear',22,111,'turn',q=>older(q,'bow','ticket','ribbon','bow'),'A bow with a very long tail.','Still tied the same way.','ribbon'],
-    ['tea',333,77,'steam',q=>q.age<8?'cup':'mug','One cup, two handles of steam.','A place for a guest.',null,C.red],
+    ['toy',93,229,'chime',q=>q.lived.receiver?'bell':older(q,'block','wheel','ticket','bookmark'),'A click from the toy box.','Then a second one.','note',C.rose],
+    ['capsule',126,195,'fold',q=>older(q,'paper','notebook','envelope','ticket'),'A crease in the corner.','The fold remembers your hand.','fold'],
+    ['bear',22,243,'turn',q=>older(q,'bow','ticket','ribbon','bow'),'A bow with a very long tail.','Still tied the same way.','ribbon'],
+    ['tea',121,77,'steam',q=>q.age<8?'cup':'mug','One cup, two handles of steam.','A place for a guest.',null,C.red],
     ['desk-595',579,46,'page',q=>older(q,'paper','notebook','pages','book'),'A pencil rests in the fold.','It rolls as far as the spine.','pencil'],
     ['desk-665',683,46,'turn',q=>q.lived.ramya?'rabbit':'disk','One little light stays on.','Another blinks back.','button'],
     ['cartoons',763,50,'shine',q=>q.age<8?'star':'lamp','A glow beside the screen.','It catches a little dust.'],
@@ -110,15 +110,17 @@
     ['trampoline',749,99,'toss','ball','The ball has one bounce left.','Maybe another one.']
   ],(f,q,n)=>{
     const p=f.p,w=q.climate;
-    if(onCamera(91,81,f,94)){
-      sill(p,109,27,q,n);
-      if(q.lived.loom)item(p,'patch',70,56,n,1,C.rose);
-      if(q.age>=8)item(p,'pencil',98,95,n,1,C.blue);
-      if(q.age===28&&q.lived.future)glint(p,123,61,n,10,C.butter);
+    if(onCamera(91,213,f,94)){
+      sill(p,109,159,q,n);
+      if(q.lived.loom)item(p,'patch',70,188,n,1,C.rose);
+      if(q.age>=8)item(p,'pencil',98,227,n,1,C.blue);
+      if(q.age===28&&q.lived.future)glint(p,123,193,n,10,C.butter);
     }
-    if(onCamera(327,81,f,154)){
-      if(q.age>=8)ribbon(p,258,12,n,q.age,q);
-      if(q.lived.supper)item(p,'china',312,78,n);
+    if(onCamera(115,81,f,94)){
+      if(q.age>=8)ribbon(p,46,12,n,q.age,q);
+      if(q.lived.supper)item(p,'china',100,78,n);
+    }
+    if(onCamera(447,54,f,32)){
       if(w.night&&!f.time.lightsOut)p.ellipse(447,54,11,8,'#ffb7402a');
     }
     if(onCamera(624,59,f,121)){
