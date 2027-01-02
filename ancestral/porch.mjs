@@ -79,6 +79,7 @@ function position(p){
       !Number.isSafeInteger(p.day)||p.day<10000101||p.day>99991231||
       !['left','right','up','down'].includes(p.face)||![p.x,p.y].every(n=>Number.isInteger(n)&&Math.abs(n)<50000))return null;
   const pose={place:p.place,day:p.day,x:p.x,y:p.y,face:p.face,walking:p.walking===true};
+  if(p.onPhone===true)pose.onPhone=true;
   if(Number.isInteger(p.minutes)&&p.minutes>=0&&p.minutes<1440)pose.minutes=p.minutes;
   if(typeof p.ticking==='boolean')pose.ticking=p.ticking;
   if(typeof p.preview==='boolean')pose.preview=p.preview;
